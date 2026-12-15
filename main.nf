@@ -4088,12 +4088,12 @@ if(WorkflowSupport.enabled(params.mapping_statistics)) {
 
 
     check_replicates(scatter_plots.collect())
-    repl_scatter_plots_salmon_pathogen = check_replicates.out.out1.first()
-    repl_scatter_plots_salmon_host = check_replicates.out.out1.first()
-    repl_scatter_plots_salmon_alignment_host = check_replicates.out.out1.first()
-    repl_scatter_plots_salmon_alignment_pathogen = check_replicates.out.out1.first()
-    repl_scatter_plots_htseq_pathogen = check_replicates.out.out1.first()
-    repl_scatter_plots_htseq_host = check_replicates.out.out1.first()
+    repl_scatter_plots_salmon_pathogen = check_replicates.out.out1
+    repl_scatter_plots_salmon_host = check_replicates.out.out1
+    repl_scatter_plots_salmon_alignment_host = check_replicates.out.out1
+    repl_scatter_plots_salmon_alignment_pathogen = check_replicates.out.out1
+    repl_scatter_plots_htseq_pathogen = check_replicates.out.out1
+    repl_scatter_plots_htseq_host = check_replicates.out.out1
 }
 
 
@@ -4110,34 +4110,37 @@ genome_fasta_pathogen_to_transcriptome = uncompress_pathogen_fasta_genome.out.ou
 
 
 //Uncompress Host genome
+// Value-only process inputs yield reusable value outputs; no first() is needed.
 uncompress_host_fasta_genome(genome_fasta_host_to_unzip)
-genome_fasta_host_to_combine = uncompress_host_fasta_genome.out.out1.first()
-genome_fasta_host_to_decoys = uncompress_host_fasta_genome.out.out1.first()
-genome_fasta_host_ref_names = uncompress_host_fasta_genome.out.out1.first()
-genome_fasta_host_to_transcriptome = uncompress_host_fasta_genome.out.out1.first()
-genome_fasta_host_to_transcriptome_tRNA = uncompress_host_fasta_genome.out.out1.first()
+genome_fasta_host_to_combine = uncompress_host_fasta_genome.out.out1
+genome_fasta_host_to_decoys = uncompress_host_fasta_genome.out.out1
+genome_fasta_host_ref_names = uncompress_host_fasta_genome.out.out1
+genome_fasta_host_to_transcriptome = uncompress_host_fasta_genome.out.out1
+genome_fasta_host_to_transcriptome_tRNA = uncompress_host_fasta_genome.out.out1
 
 
 
 //Uncompress Pathogen GFF
 uncompress_pathogen_gff(pathogen_gff_to_unzip)
-gff_feature_quant_pathogen_salmon_alignment = uncompress_pathogen_gff.out.out1.first()
-gff_pathogen_create_transcriptome = uncompress_pathogen_gff.out.out1.first()
-gff_feature_quant_pathogen_htseq = uncompress_pathogen_gff.out.out1.first()
-extract_annotations_pathogen_gff_htseq = uncompress_pathogen_gff.out.out1.first()
+gff_feature_quant_pathogen_salmon_alignment = uncompress_pathogen_gff.out.out1
+gff_pathogen_create_transcriptome = uncompress_pathogen_gff.out.out1
+gff_feature_quant_pathogen_htseq = uncompress_pathogen_gff.out.out1
+extract_annotations_pathogen_gff_htseq = uncompress_pathogen_gff.out.out1
 
 
 
 
 //Uncompress host GFF (no tRNA)
-uncompress_host_gff(host_gff_to_unzip)
-gff_host_genome_star_salmon_change_atr = uncompress_host_gff.out.out1.first()
-gff_host_create_transcriptome = uncompress_host_gff.out.out1.first()
-gff_host_genome_htseq = uncompress_host_gff.out.out1.first()
-extract_annotations_host_gff_htseq = uncompress_host_gff.out.out1.first()
-gff_host_star_alignment_gff = uncompress_host_gff.out.out1.first()
-gff_host_star_htseq_alignment_gff = uncompress_host_gff.out.out1.first()
-genome_gff_star_index = uncompress_host_gff.out.out1.first()
+if (!resolved_gff_host_tRNA) {
+    uncompress_host_gff(host_gff_to_unzip)
+    gff_host_genome_star_salmon_change_atr = uncompress_host_gff.out.out1
+    gff_host_create_transcriptome = uncompress_host_gff.out.out1
+    gff_host_genome_htseq = uncompress_host_gff.out.out1
+    extract_annotations_host_gff_htseq = uncompress_host_gff.out.out1
+    gff_host_star_alignment_gff = uncompress_host_gff.out.out1
+    gff_host_star_htseq_alignment_gff = uncompress_host_gff.out.out1
+    genome_gff_star_index = uncompress_host_gff.out.out1
+}
 
 
 
@@ -4145,19 +4148,19 @@ genome_gff_star_index = uncompress_host_gff.out.out1.first()
 if(resolved_gff_host_tRNA){
   //Uncompress host GFF (with tRNA)
   uncompress_host_gff_trna(host_gff_trna_to_unzip)
-  gff_host_genome_star_salmon_change_atr = uncompress_host_gff_trna.out.out1.first()
-  gff_host_create_transcriptome = uncompress_host_gff_trna.out.out1.first()
-  combine_gff_host_genome_htseq = uncompress_host_gff_trna.out.out1.first()
-  gff_host_star_alignment_gff = uncompress_host_gff_trna.out.out1.first()
-  gff_host_star_htseq_alignment_gff = uncompress_host_gff_trna.out.out1.first()
-  genome_gff_star_index = uncompress_host_gff_trna.out.out1.first()
+  gff_host_genome_star_salmon_change_atr = uncompress_host_gff_trna.out.out1
+  gff_host_create_transcriptome = uncompress_host_gff_trna.out.out1
+  combine_gff_host_genome_htseq = uncompress_host_gff_trna.out.out1
+  gff_host_star_alignment_gff = uncompress_host_gff_trna.out.out1
+  gff_host_star_htseq_alignment_gff = uncompress_host_gff_trna.out.out1
+  genome_gff_star_index = uncompress_host_gff_trna.out.out1
 
 
     //Uncompress host GFF (with tRNA)
   uncompress_host_gff_trna_file(host_gff_trna_file_to_unzip)
-  change_attrubute_gff_host_tRNA_salmon_alignment = uncompress_host_gff_trna_file.out.out1.first()
-  gff_host_create_transcriptome_tRNA = uncompress_host_gff_trna_file.out.out1.first()
-  combine_gff_host_tRNA_htseq = uncompress_host_gff_trna_file.out.out1.first()
+  change_attrubute_gff_host_tRNA_salmon_alignment = uncompress_host_gff_trna_file.out.out1
+  gff_host_create_transcriptome_tRNA = uncompress_host_gff_trna_file.out.out1
+  combine_gff_host_tRNA_htseq = uncompress_host_gff_trna_file.out.out1
 
 } // end of "if(resolved_gff_host_tRNA){"
 
@@ -4169,9 +4172,9 @@ if(resolved_gff_host_tRNA){
  */
 
 combine_pathogen_host_fasta_genome(genome_fasta_host_to_combine, genome_fasta_pathogen_to_combine.collect())
-host_pathogen_fasta_index = combine_pathogen_host_fasta_genome.out.out1.first()
-host_pathogen_fasta_star_index = combine_pathogen_host_fasta_genome.out.out1.first()
-genome_fasta_file_host_pathogen_to_decoy_transcriptome = combine_pathogen_host_fasta_genome.out.out1.first()
+host_pathogen_fasta_index = combine_pathogen_host_fasta_genome.out.out1
+host_pathogen_fasta_star_index = combine_pathogen_host_fasta_genome.out.out1
+genome_fasta_file_host_pathogen_to_decoy_transcriptome = combine_pathogen_host_fasta_genome.out.out1
 
 
 if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
@@ -4182,8 +4185,8 @@ if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
 
     if(resolved_gff_host_tRNA){
         combine_host_genome_tRNA_gff_files_htseq(combine_gff_host_genome_htseq, combine_gff_host_tRNA_htseq)
-        gff_host_genome_htseq = combine_host_genome_tRNA_gff_files_htseq.out.out1.first()
-        extract_annotations_host_gff_htseq = combine_host_genome_tRNA_gff_files_htseq.out.out1.first()
+        gff_host_genome_htseq = combine_host_genome_tRNA_gff_files_htseq.out.out1
+        extract_annotations_host_gff_htseq = combine_host_genome_tRNA_gff_files_htseq.out.out1
     }
 
 
@@ -4192,8 +4195,8 @@ if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
      */
 
     replace_gene_feature_gff_host_htseq(gff_host_genome_htseq, gene_feature_to_quantify_host)
-    combine_gff_host = replace_gene_feature_gff_host_htseq.out.out1.first()
-    gff_host_to_TPM = replace_gene_feature_gff_host_htseq.out.out1.first()
+    combine_gff_host = replace_gene_feature_gff_host_htseq.out.out1
+    gff_host_to_TPM = replace_gene_feature_gff_host_htseq.out.out1
 
 
     /*
@@ -4201,7 +4204,7 @@ if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
      */
 
     replace_gene_feature_gff_pathogen_htseq(gff_feature_quant_pathogen_htseq, gene_feature_to_quantify_pathogen)
-    to_replace_gff_attribute = replace_gene_feature_gff_pathogen_htseq.out.out1.first()
+    to_replace_gff_attribute = replace_gene_feature_gff_pathogen_htseq.out.out1
 
 
     /*
@@ -4209,8 +4212,8 @@ if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
      */
 
     replace_attribute_pathogen_gff_htseq(to_replace_gff_attribute, host_gff_attribute_to_pathogen, pathogen_gff_attribute)
-    combine_gff_pathogen = replace_attribute_pathogen_gff_htseq.out.out1.first()
-    gff_pathogen_to_TPM = replace_attribute_pathogen_gff_htseq.out.out1.first()
+    combine_gff_pathogen = replace_attribute_pathogen_gff_htseq.out.out1
+    gff_pathogen_to_TPM = replace_attribute_pathogen_gff_htseq.out.out1
 
 
     /*
@@ -4218,7 +4221,7 @@ if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
      */
 
     combine_pathogen_host_gff_files_htseq(combine_gff_host, combine_gff_pathogen)
-    quantification_gff_u_m = combine_pathogen_host_gff_files_htseq.out.out1.first()
+    quantification_gff_u_m = combine_pathogen_host_gff_files_htseq.out.out1
 
 
     /*
@@ -4226,9 +4229,9 @@ if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
     */
 
     extract_annotations_pathogen_htseq(extract_annotations_pathogen_gff_htseq, gene_feature_to_extract_annotations_pathongen_htseq, pathogen_gff_attribute_to_extract_annotations_htseq)
-    pathogen_annotations_RNA_class_stats_htseq = extract_annotations_pathogen_htseq.out.out1.first()
-    annotation_pathogen_combine_quant_htseq_u_m = extract_annotations_pathogen_htseq.out.out1.first()
-    annotation_pathogen_split_quant_htseq = extract_annotations_pathogen_htseq.out.out1.first()
+    pathogen_annotations_RNA_class_stats_htseq = extract_annotations_pathogen_htseq.out.out1
+    annotation_pathogen_combine_quant_htseq_u_m = extract_annotations_pathogen_htseq.out.out1
+    annotation_pathogen_split_quant_htseq = extract_annotations_pathogen_htseq.out.out1
 
 
     /*
@@ -4236,9 +4239,9 @@ if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
     */
 
     extract_annotations_host_htseq(extract_annotations_host_gff_htseq, gene_feature_to_extract_annotations_host_htseq, host_gff_attribute_to_extract_annotations_htseq)
-    host_annotations_RNA_class_stats_htseq = extract_annotations_host_htseq.out.out1.first()
-    annotation_host_combine_quant_htseq = extract_annotations_host_htseq.out.out1.first()
-    annotation_host_split_quant_htseq = extract_annotations_host_htseq.out.out1.first()
+    host_annotations_RNA_class_stats_htseq = extract_annotations_host_htseq.out.out1
+    annotation_host_combine_quant_htseq = extract_annotations_host_htseq.out.out1
+    annotation_host_split_quant_htseq = extract_annotations_host_htseq.out.out1
 }
 
 
@@ -4252,9 +4255,9 @@ if(WorkflowSupport.enabled(params.run_star) || WorkflowSupport.enabled(params.ru
         */
 
         extract_reference_names_host_star(genome_fasta_host_ref_names)
-        reference_host_names_uniquelymapped = extract_reference_names_host_star.out.out1.first()
-        reference_host_names_crossmapped_find = extract_reference_names_host_star.out.out1.first()
-        reference_host_names_multimapped = extract_reference_names_host_star.out.out1.first()
+        reference_host_names_uniquelymapped = extract_reference_names_host_star.out.out1
+        reference_host_names_crossmapped_find = extract_reference_names_host_star.out.out1
+        reference_host_names_multimapped = extract_reference_names_host_star.out.out1
 
 
 
@@ -4263,9 +4266,9 @@ if(WorkflowSupport.enabled(params.run_star) || WorkflowSupport.enabled(params.ru
         */
 
         extract_reference_names_pathogen_star(genome_fasta_pathogen_ref_names.collect())
-        reference_pathogen_names_uniquelymapped = extract_reference_names_pathogen_star.out.out1.first()
-        reference_pathogen_crossmapped_find = extract_reference_names_pathogen_star.out.out1.first()
-        reference_pathogen_names_multimapped = extract_reference_names_pathogen_star.out.out1.first()
+        reference_pathogen_names_uniquelymapped = extract_reference_names_pathogen_star.out.out1
+        reference_pathogen_crossmapped_find = extract_reference_names_pathogen_star.out.out1
+        reference_pathogen_names_multimapped = extract_reference_names_pathogen_star.out.out1
     }
 }
 
@@ -4279,7 +4282,7 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
      */
 
     replace_attribute_host_genome_gff_star_salmon(gff_host_genome_star_salmon_change_atr)
-    combine_gff_host_genome_star_salmon = replace_attribute_host_genome_gff_star_salmon.out.out1.first()
+    combine_gff_host_genome_star_salmon = replace_attribute_host_genome_gff_star_salmon.out.out1
 
 
 
@@ -4291,14 +4294,14 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
          */
 
         replace_attribute_host_tRNA_gff_star_salmon(change_attrubute_gff_host_tRNA_salmon_alignment, host_gff_attribute_salmon_alignment_tRNA)
-        combine_host_gffs = replace_attribute_host_tRNA_gff_star_salmon.out.out1.first()
+        combine_host_gffs = replace_attribute_host_tRNA_gff_star_salmon.out.out1
 
         /*
          * Combine tRNA gff file with genome host gff
           */
 
         combine_host_genome_tRNA_gff_star_salmon(combine_gff_host_genome_star_salmon, combine_host_gffs)
-        gff_host_tRNA_genome_salmon_alignment = combine_host_genome_tRNA_gff_star_salmon.out.out1.first()
+        gff_host_tRNA_genome_salmon_alignment = combine_host_genome_tRNA_gff_star_salmon.out.out1
     }
 
     gff_host_genome_salmon_alignment = resolved_gff_host_tRNA ? gff_host_tRNA_genome_salmon_alignment : combine_gff_host_genome_star_salmon
@@ -4309,8 +4312,8 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
      */
 
     replace_gene_feature_gff_host_salmon(gff_host_genome_salmon_alignment, gene_feature_gff_host_salmon_alignment)
-    combine_gff_host_salmon_alignment = replace_gene_feature_gff_host_salmon.out.out1.first()
-    extract_annotations_host_gff_salmon = replace_gene_feature_gff_host_salmon.out.out1.first()
+    combine_gff_host_salmon_alignment = replace_gene_feature_gff_host_salmon.out.out1
+    extract_annotations_host_gff_salmon = replace_gene_feature_gff_host_salmon.out.out1
 
 
     /*
@@ -4318,8 +4321,8 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
      */
 
     replace_attribute_pathogen_gff_star_salmon(gff_feature_quant_pathogen_salmon_alignment, pathogen_gff_attribute_salmon_alignment)
-    to_replace_gff_feature_salmon_alignment = replace_attribute_pathogen_gff_star_salmon.out.out1.first()
-    extract_annotations_pathogen_gff_salmon = replace_attribute_pathogen_gff_star_salmon.out.out1.first()
+    to_replace_gff_feature_salmon_alignment = replace_attribute_pathogen_gff_star_salmon.out.out1
+    extract_annotations_pathogen_gff_salmon = replace_attribute_pathogen_gff_star_salmon.out.out1
 
 
     /*
@@ -4327,10 +4330,10 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
      */
 
     extract_annotations_pathogen_salmon(extract_annotations_pathogen_gff_salmon, gene_feature_to_extract_annotations_pathogen)
-    pathogen_annotations_RNA_class_stats = extract_annotations_pathogen_salmon.out.out1.first()
-    pathogen_annotations_RNA_class_stats_salmon_alignment = extract_annotations_pathogen_salmon.out.out1.first()
-    annotation_pathogen_combine_quant = extract_annotations_pathogen_salmon.out.out1.first()
-    annotation_pathogen_combine_quant_salmon_alignment_based = extract_annotations_pathogen_salmon.out.out1.first()
+    pathogen_annotations_RNA_class_stats = extract_annotations_pathogen_salmon.out.out1
+    pathogen_annotations_RNA_class_stats_salmon_alignment = extract_annotations_pathogen_salmon.out.out1
+    annotation_pathogen_combine_quant = extract_annotations_pathogen_salmon.out.out1
+    annotation_pathogen_combine_quant_salmon_alignment_based = extract_annotations_pathogen_salmon.out.out1
 
 
     /*
@@ -4338,16 +4341,16 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
      */
 
     extract_annotations_host_salmon(extract_annotations_host_gff_salmon)
-    host_annotations_RNA_class_stats = extract_annotations_host_salmon.out.out1.first()
-    host_annotations_RNA_class_stats_salmon_alignment = extract_annotations_host_salmon.out.out1.first()
-    tximport_annotations = extract_annotations_host_salmon.out.out1.first()
-    host_annotations_uniq_ambig = extract_annotations_host_salmon.out.out1.first()
-    tximport_annotations_salmon_alignment = extract_annotations_host_salmon.out.out1.first()
-    host_annotations_uniq_ambig_AB = extract_annotations_host_salmon.out.out1.first()
-    annotation_host_combine_quant = extract_annotations_host_salmon.out.out1.first()
-    annotation_host_combine_quant_salmon_alignment_based = extract_annotations_host_salmon.out.out1.first()
-    annotation_host_combine_quant_gene_level_salmon = extract_annotations_host_salmon.out.out1.first()
-    annotation_host_combine_quant_gene_level_salmon_alignment = extract_annotations_host_salmon.out.out1.first()
+    host_annotations_RNA_class_stats = extract_annotations_host_salmon.out.out1
+    host_annotations_RNA_class_stats_salmon_alignment = extract_annotations_host_salmon.out.out1
+    tximport_annotations = extract_annotations_host_salmon.out.out1
+    host_annotations_uniq_ambig = extract_annotations_host_salmon.out.out1
+    tximport_annotations_salmon_alignment = extract_annotations_host_salmon.out.out1
+    host_annotations_uniq_ambig_AB = extract_annotations_host_salmon.out.out1
+    annotation_host_combine_quant = extract_annotations_host_salmon.out.out1
+    annotation_host_combine_quant_salmon_alignment_based = extract_annotations_host_salmon.out.out1
+    annotation_host_combine_quant_gene_level_salmon = extract_annotations_host_salmon.out.out1
+    annotation_host_combine_quant_gene_level_salmon_alignment = extract_annotations_host_salmon.out.out1
 
 
 
@@ -4358,13 +4361,13 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
          */
 
         create_transcriptome_fasta_host(gff_host_create_transcriptome, genome_fasta_host_to_transcriptome)
-        host_transcriptome = create_transcriptome_fasta_host.out.out1.first()
-        transcriptome_host_to_split_table_salmon_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
-        transcriptome_host_to_split_table_salmon_alignment_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
-        transcriptome_host_to_split_q_table_salmon_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
-        transcriptome_host_to_split_q_table_salmon_alignment_based_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
-        host_transcriptome_to_combine_host = create_transcriptome_fasta_host.out.out1.first()
-        transcriptome_fasta_host_ref_names_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
+        host_transcriptome = create_transcriptome_fasta_host.out.out1
+        transcriptome_host_to_split_table_salmon_without_tRNA = create_transcriptome_fasta_host.out.out1
+        transcriptome_host_to_split_table_salmon_alignment_without_tRNA = create_transcriptome_fasta_host.out.out1
+        transcriptome_host_to_split_q_table_salmon_without_tRNA = create_transcriptome_fasta_host.out.out1
+        transcriptome_host_to_split_q_table_salmon_alignment_based_without_tRNA = create_transcriptome_fasta_host.out.out1
+        host_transcriptome_to_combine_host = create_transcriptome_fasta_host.out.out1
+        transcriptome_fasta_host_ref_names_without_tRNA = create_transcriptome_fasta_host.out.out1
 
 
         if(resolved_gff_host_tRNA){
@@ -4374,19 +4377,19 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
              */
 
             create_transcriptome_fasta_host_tRNA(gff_host_create_transcriptome_tRNA, genome_fasta_host_to_transcriptome_tRNA, gene_feature_gff_to_create_transcriptome_host_salmon, gene_attribute_gff_to_create_transcriptome_host_salmon)
-            host_transcriptome_to_combine_tRNA = create_transcriptome_fasta_host_tRNA.out.out1.first()
+            host_transcriptome_to_combine_tRNA = create_transcriptome_fasta_host_tRNA.out.out1
 
             /*
              * Combine host genome transcriptome with tRNA transcriptome
              */
 
             combine_host_fasta_transcriptomes(host_transcriptome_to_combine_host, host_transcriptome_to_combine_tRNA)
-            host_transcriptome_genome_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
-            transcriptome_host_to_split_table_salmon_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
-            transcriptome_host_to_split_table_salmon_alignment_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
-            transcriptome_host_to_split_q_table_salmon_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
-            transcriptome_host_to_split_q_table_salmon_alignment_based_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
-            transcriptome_fasta_host_ref_names_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
+            host_transcriptome_genome_tRNA = combine_host_fasta_transcriptomes.out.out1
+            transcriptome_host_to_split_table_salmon_with_tRNA = combine_host_fasta_transcriptomes.out.out1
+            transcriptome_host_to_split_table_salmon_alignment_with_tRNA = combine_host_fasta_transcriptomes.out.out1
+            transcriptome_host_to_split_q_table_salmon_with_tRNA = combine_host_fasta_transcriptomes.out.out1
+            transcriptome_host_to_split_q_table_salmon_alignment_based_with_tRNA = combine_host_fasta_transcriptomes.out.out1
+            transcriptome_fasta_host_ref_names_with_tRNA = combine_host_fasta_transcriptomes.out.out1
         }
 
     host_transcriptome_to_combine = resolved_gff_host_tRNA ? host_transcriptome_genome_tRNA : host_transcriptome
@@ -4406,12 +4409,12 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
          */
 
         create_transcriptome_fasta_pathogen(gff_pathogen_create_transcriptome, genome_fasta_pathogen_to_transcriptome.collect(), gene_feature_gff_to_create_transcriptome_pathogen_salmon, gene_attribute_gff_to_create_transcriptome_pathogen_salmon)
-        pathogen_transcriptome_to_combine = create_transcriptome_fasta_pathogen.out.out1.first()
-        transcriptome_pathogen_to_split_table_salmon = create_transcriptome_fasta_pathogen.out.out1.first()
-        transcriptome_pathogen_to_split_table_salmon_alignment = create_transcriptome_fasta_pathogen.out.out1.first()
-        transcriptome_pathogen_to_split_q_table_salmon = create_transcriptome_fasta_pathogen.out.out1.first()
-        transcriptome_pathogen_to_split_q_table_salmon_alignment_based = create_transcriptome_fasta_pathogen.out.out1.first()
-        transcriptome_fasta_pathogen_ref_names = create_transcriptome_fasta_pathogen.out.out1.first()
+        pathogen_transcriptome_to_combine = create_transcriptome_fasta_pathogen.out.out1
+        transcriptome_pathogen_to_split_table_salmon = create_transcriptome_fasta_pathogen.out.out1
+        transcriptome_pathogen_to_split_table_salmon_alignment = create_transcriptome_fasta_pathogen.out.out1
+        transcriptome_pathogen_to_split_q_table_salmon = create_transcriptome_fasta_pathogen.out.out1
+        transcriptome_pathogen_to_split_q_table_salmon_alignment_based = create_transcriptome_fasta_pathogen.out.out1
+        transcriptome_fasta_pathogen_ref_names = create_transcriptome_fasta_pathogen.out.out1
     }
 
 
@@ -4421,8 +4424,8 @@ if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSup
 
 
     combine_pathogen_host_fasta_transcriptome(host_transcriptome_to_combine, pathogen_transcriptome_to_combine)
-    transcriptome_fasta_file_host_pathogen_to_decoy_transcriptome = combine_pathogen_host_fasta_transcriptome.out.out1.first()
-    transcriptome_salmon_alignment_based_mode = combine_pathogen_host_fasta_transcriptome.out.out1.first()
+    transcriptome_fasta_file_host_pathogen_to_decoy_transcriptome = combine_pathogen_host_fasta_transcriptome.out.out1
+    transcriptome_salmon_alignment_based_mode = combine_pathogen_host_fasta_transcriptome.out.out1
 
 }
 
@@ -4434,7 +4437,7 @@ if(WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)){
      */
 
     replace_gene_feature_gff_pathogen_salmon(to_replace_gff_feature_salmon_alignment, gene_feature_to_quantify_pathogen_salmon_alignment)
-    combine_gff_pathogen_salmon_alignment = replace_gene_feature_gff_pathogen_salmon.out.out1.first()
+    combine_gff_pathogen_salmon_alignment = replace_gene_feature_gff_pathogen_salmon.out.out1
 
 
     /*
@@ -4443,7 +4446,7 @@ if(WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)){
 
 
     combine_pathogen_host_gff_files_salmon(combine_gff_host_salmon_alignment, combine_gff_pathogen_salmon_alignment)
-    gff_host_pathogen_star_salmon_alignment_gff = combine_pathogen_host_gff_files_salmon.out.out1.first()
+    gff_host_pathogen_star_salmon_alignment_gff = combine_pathogen_host_gff_files_salmon.out.out1
 }
 
 

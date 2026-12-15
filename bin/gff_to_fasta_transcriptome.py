@@ -25,38 +25,37 @@ import argparse
 from Bio import SeqIO
 from urllib.parse import unquote
 
-def create_transcriptome(fasta_records_dict, gff_files,feature, gene_attribute, output_file_name):
-    with open(output_file_name, 'w') as out_name: #Open output file
-        for gff_file in gff_files: 
-            for line in open(gff_file):
-                 if len(line.split()) == 0: #ignore blank lines
-                    continue
-                 d = line.rstrip()  #remove '\n'
-                 if ((d[0] != '#') and (d != '') and (d != ' ')): #Ignore comments
-                     d_list = d.split('\t') #Split based on tabs
-                     if len(d_list) != 9:
-                         continue
-                     if d_list[2] in feature:
-                        reference_name = d_list[0]
-                        attributes = {}
-                        for field in d_list[8].split(';'):
-                            field = field.strip()
-                            if not field:
-                                continue
-                            parts = field.split('=', 1) if '=' in field else field.split(None, 1)
-                            if len(parts) == 2:
-                                attributes[parts[0].strip()] = unquote(parts[1].strip().strip('"'))
-                        identifier = attributes.get(gene_attribute)
-                        if not identifier:
-                            print('lack of ' + gene_attribute + ' attribute for record: ' + d_list[8])
-                        else: 
-                            out_name.write('>' + identifier + '\n')
-                            #Determine sequence based on direction
-                            if d_list[6] == '+' :
-                                out_name.write(str(fasta_records_dict[reference_name].seq[int(d_list[3])-1:int(d_list[4])]) + '\n') 
-                            elif d_list[6] == '-' :
-                                out_name.write(str(fasta_records_dict[reference_name].seq[int(d_list[3])-1:int(d_list[4])].reverse_complement()) + '\n') 
-                        
+def create_transcriptome(fasta_records_dict, gff_files, feature, gene_attribute, output_file_name):
+    with open(output_file_name, 'w') as out_name:
+        for gff_file in gff_files:
+            with open(gff_file) as annotation:
+                for line in annotation:
+                    d = line.rstrip()
+                    if not d.strip() or d.startswith('#'):
+                        continue
+                    d_list = d.split('\t')
+                    if len(d_list) != 9 or d_list[2] not in feature:
+                        continue
+                    reference_name = d_list[0]
+                    attributes = {}
+                    for field in d_list[8].split(';'):
+                        field = field.strip()
+                        if not field:
+                            continue
+                        parts = field.split('=', 1) if '=' in field else field.split(None, 1)
+                        if len(parts) == 2:
+                            attributes[parts[0].strip()] = unquote(parts[1].strip().strip('"'))
+                    identifier = attributes.get(gene_attribute)
+                    if not identifier:
+                        print('lack of ' + gene_attribute + ' attribute for record: ' + d_list[8])
+                    else:
+                        out_name.write('>' + identifier + '\n')
+                        # GFF coordinates are one-based and inclusive.
+                        sequence = fasta_records_dict[reference_name].seq[int(d_list[3]) - 1:int(d_list[4])]
+                        if d_list[6] == '+':
+                            out_name.write(str(sequence) + '\n')
+                        elif d_list[6] == '-':
+                            out_name.write(str(sequence.reverse_complement()) + '\n')
 
 #Script arguments and descriptions                         
 parser = argparse.ArgumentParser()
@@ -74,8 +73,7 @@ gene_features = [feature.replace('[' , '').replace(']','').replace(',','') for f
 #Create empty dict.
 fasta_records_dict = dict()
 #Add fasta into dict.
-for fasta_file in  args.fasta:
-        fasta_records_dict.update(SeqIO.to_dict(SeqIO.parse(fasta_file, 'fasta')))
+for fasta_file in args.fasta:
+    fasta_records_dict.update(SeqIO.to_dict(SeqIO.parse(fasta_file, 'fasta')))
 #pass fasta, features and attributes to function
 create_transcriptome(fasta_records_dict, args.gff, gene_features, args.gene_attribute, args.o)
-    
