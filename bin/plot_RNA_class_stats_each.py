@@ -12,8 +12,9 @@ Description: Used to plot RNA class mapping statistics for each sample separatel
 
 import argparse
 import pandas as pd
-import matplotlib.pyplot as plt
 import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 
 
 # function to assign color to each RNA class
@@ -44,7 +45,7 @@ def plot_RNA_class_stats_each(sample,color_map_collection):
         fig.annotate(title_plot, xy=(28, 0.18), xytext=(35, 0.19),fontsize=19)
         fig.legend(loc='lower center',ncol=5,bbox_to_anchor=(0.5,-0.2),bbox_transform=plt.gcf().transFigure,frameon=False, prop={'size': 15})
         fig.axis('off')
-        plt.savefig(title_plot.replace(" ", "") + '.pdf', dpi = 300,size=(2000,7000),bbox_inches='tight')
+        plt.savefig(title_plot.replace(" ", "") + '.pdf', dpi = 300,bbox_inches='tight')
         plt.close('all')
 
 
@@ -55,10 +56,10 @@ args = parser.parse_args()
 
 
 # load colormaps
-my_cmap = matplotlib.cm.get_cmap('tab20c')
-my_cmap2 = matplotlib.cm.get_cmap('Set2')
-my_cmap3 = matplotlib.cm.get_cmap('tab20b')
-my_cmap4 = matplotlib.cm.get_cmap('tab20')
+my_cmap = matplotlib.colormaps['tab20c']
+my_cmap2 = matplotlib.colormaps['Set2']
+my_cmap3 = matplotlib.colormaps['tab20b']
+my_cmap4 = matplotlib.colormaps['tab20']
 
 # define list of colors
 colors = [my_cmap.colors[0],my_cmap.colors[3],my_cmap.colors[1],my_cmap2.colors[7],my_cmap.colors[2],my_cmap2.colors[6],
@@ -77,4 +78,3 @@ df_stats = df_stats.T
 for row in df_stats.columns:
     sample = pd.DataFrame(df_stats[row]).T
     plot_RNA_class_stats_each(sample,colour_map)
-

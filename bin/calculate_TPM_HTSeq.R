@@ -23,7 +23,10 @@ library(rtracklayer)
 args = commandArgs(trailingOnly=TRUE)
 # read quantification table
 gene_attribute <- args[2]
-table_htseq <- read.table(args[1], sep="\t", stringsAsFactors=F, header = T,row.names = gene_attribute) 
+table_htseq <- read.delim(args[1], stringsAsFactors = FALSE, check.names = FALSE,
+                         colClasses = c("character", rep("numeric", ncol(read.delim(args[1], nrows = 0)) - 1)))
+rownames(table_htseq) <- table_htseq[[gene_attribute]]
+table_htseq[[gene_attribute]] <- NULL
 pathogen_gff <- import(args[3])
 host_gff <- import(args[4])
 
@@ -44,9 +47,9 @@ extract_transcript_length <- function(x,host_gff,gene_attribute){
 ### pathogen
 names_gff_pathogen <- mcols(pathogen_gff)[gene_attribute][[1]]  # extract gene names from gff file
 common_pathogen = intersect(rownames(table_htseq), names_gff_pathogen) # find positions of pathogen genes in quantification table
-pathogen_table_htseq <- table_htseq[common_pathogen,] # extract pathogen quantification results
+pathogen_table_htseq <- table_htseq[common_pathogen,,drop = FALSE] # extract pathogen quantification results
 pathogen_gff_match <- match(common_pathogen,names_gff_pathogen) # find positions of corresponding genes in gff file
-pathogen_table_htseq <- cbind(length = pathogen_gff@ranges@width[pathogen_gff_match],pathogen_table_htseq) # extract gene length from gff file and combine it with quantification table
+pathogen_table_htseq <- cbind(length = width(pathogen_gff)[pathogen_gff_match],pathogen_table_htseq) # use the public GRanges accessor
 
 
 ### host
@@ -57,7 +60,7 @@ if (length(lack_of_attribute)> 0) {
   names_gff_host <- names_gff_host[-lack_of_attribute] # extract gene names that contain gene_attribute
 }
 common_host = intersect(rownames(table_htseq),names_gff_host) # find positions of host genes in quantification table
-host_table_htseq <- table_htseq[common_host,] #extract quantification results of host genes 
+host_table_htseq <- table_htseq[common_host,,drop = FALSE] #extract quantification results of host genes
 transcript_length <- sapply(common_host, extract_transcript_length, host_gff=host_gff,gene_attribute = gene_attribute,simplify = TRUE) #extract gene length
 host_table_htseq <- cbind(length = transcript_length,host_table_htseq) # add gene length into quantification table
 
@@ -70,8 +73,9 @@ htseq_table_with_gene_length = rbind(pathogen_table_htseq,host_table_htseq)
 
 # function to calculate TPMs
 tpm <- function(counts, lengths) {
-  rate <- counts / lengths
-  return(rate / sum(rate) * 1e6)
+  rate <- ifelse(lengths > 0, counts / lengths, 0)
+  total <- sum(rate)
+  return(if (total > 0) rate / total * 1e6 else rep(0, length(rate)))
 }
 
 # function to add _TPM suffix
@@ -86,12 +90,15 @@ rename_add_NumReads <- function(x) {
 
 
 # calculate TPMs for each gene in each sample
-TPMs <- apply(htseq_table_with_gene_length[2:dim(htseq_table_with_gene_length)[2]], 2, function(x) tpm(x, htseq_table_with_gene_length$length))
-colnames(TPMs) <- colnames(htseq_table_with_gene_length[,-1])
+TPMs <- as.matrix(htseq_table_with_gene_length[, -1, drop = FALSE])
+for (i in seq_len(ncol(TPMs))) {
+  TPMs[, i] <- tpm(TPMs[, i], htseq_table_with_gene_length$length)
+}
+colnames(TPMs) <- colnames(htseq_table_with_gene_length[,-1,drop = FALSE])
 # add TPM suffix to column names with TPM values
 colnames(TPMs) <-sapply(colnames(TPMs),function(x) rename_add_TPM(x))
 # add NumReads suffix to column names with NumReads values
-colnames_NR <- sapply(colnames(htseq_table_with_gene_length[,-1]),function(x) rename_add_NumReads(x))
+colnames_NR <- sapply(colnames(htseq_table_with_gene_length[,-1,drop = FALSE]),function(x) rename_add_NumReads(x))
 # add 'length' name for column which stores gene length
 colnames(htseq_table_with_gene_length) <- (c('length',colnames_NR))
 
@@ -101,4 +108,3 @@ names(quant_results)[1] <- gene_attribute
 
 # save results
 write.table(quant_results,file = "quantification_results_uniquely_mapped_NumReads_TPM.tsv",sep = "\t", row.names = F, quote = F)
-

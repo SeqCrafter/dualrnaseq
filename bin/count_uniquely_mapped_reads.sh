@@ -17,6 +17,8 @@
 #
 #-------------------------
 
+set -euo pipefail
+
 bam_file=$1
 host_reference_names=$2
 pathogen_reference_names=$3
@@ -24,12 +26,9 @@ sample_name=$4
 out_name=$5
 
 # count reads that mapped uniquely onto host genome (-F 4 to extract mapped reads) 
-host=$(samtools view -F 4 -h $bam_file | grep -f $host_reference_names | fgrep -w NH:i:1 | echo "$sample_name host `wc -l`")
+host=$(samtools view -F 4 "$bam_file" | awk -F '\t' 'FILENAME == ARGV[1] {refs[$1]=1; next} $3 in refs {for(i=12;i<=NF;i++) if($i=="NH:i:1") {n++; break}} END {print n+0}' "$host_reference_names" -)
 # count reads that mapped uniquely onto pathogen genome 
-pathogen=$(samtools view -F 4 -h $bam_file | grep -f $pathogen_reference_names | fgrep -w NH:i:1 | echo "$sample_name pathogen `wc -l`")
+pathogen=$(samtools view -F 4 "$bam_file" | awk -F '\t' 'FILENAME == ARGV[1] {refs[$1]=1; next} $3 in refs {for(i=12;i<=NF;i++) if($i=="NH:i:1") {n++; break}} END {print n+0}' "$pathogen_reference_names" -)
 # combine information about host and pathogen uniquely mapped reads
-counts="${host}\n${pathogen}" 
-# save into file
-echo -e $counts > $out_name
-
+printf '%s host %s\n%s pathogen %s\n' "$sample_name" "$host" "$sample_name" "$pathogen" > "$out_name"
 

@@ -2,6 +2,19 @@
 
 Below are the full list of parameters that can be changed based on varying input data and required results.
 
+Version 2.0.0 uses DSL2 and requires Nextflow >=25.10.0. See [usage](usage.md) for building the local Docker image and the migration's unverified runtime/Conda status. The checked-in `nextflow_schema.json` retains draft-07 and corrects the host annotation key to `gff_host` (not `gff_host_genome`).
+
+Feature-list parameters are arrays in configuration and JSON/YAML parameter files. For example, a parameters JSON file supplied with `-params-file params.json` can contain:
+
+```json
+{
+  "gene_feature_gff_to_create_transcriptome_host": ["exon", "tRNA"],
+  "gene_feature_gff_to_quantify_pathogen": ["gene", "sRNA", "tRNA", "rRNA"]
+}
+```
+
+`quality_cutoff` is a string so it can represent either `"10"` or paired end-specific cutoffs such as `"10,15"`. `incompatPrior` and `outFilterMismatchNoverReadLmax` accept fractional numbers; `limitBAMsortRAM` defaults to the integer `0`.
+
 Users may benefit from using the nf-core [launch a pipeline from the web tool](https://nf-co.re/launch), which contains the same information listed below, but in a more graphically friendly format. You can fill out the fields and this tool will create the corresponding command line syntax.
 
 ## Table of contents
@@ -121,7 +134,7 @@ Users may benefit from using the nf-core [launch a pipeline from the web tool](h
             * [`--pathogen_gff_attribute`](#--pathogen_gff_attribute-locus_tag)
 8. [RNA mapping statistics](#8-rna-mapping-statistics)
     * [`--mapping_statistics`](#--mapping_statistics)
-    * [`--rna_classes_to_replace_host`](#--RNA_classes_to_replace_host-baseDirdataRNA_classes_to_replacecsv)
+    * [`--rna_classes_to_replace_host`](#--rna_classes_to_replace_host-projectdirdatarna_classes_to_replacetsv)
 9. [Other](#9-other)
    * [Reports](#Reports)
         * [`--email`](#--email)
@@ -354,7 +367,7 @@ Define a set of additional cutadapt parameters you wish to use, except -m and -j
 
 ### BBDuk
 
-BBDuk does not require any prior knowledge about adapter types, searching for common adapter sequences from the file `$baseDir/assets/adapters.fa`.
+BBDuk does not require any prior knowledge about adapter types, searching for common adapter sequences from the file `$projectDir/assets/adapters.fa`.
 
 To learn more about BBDuk and its parameters visit the [`BBDuk website.`](https://jgi.doe.gov/data-and-tools/bbtools/bb-tools-user-guide/bbduk-guide/)
 
@@ -396,7 +409,7 @@ Maximum Hamming distance for ref kmers (subs only).
 
 #### `--adapters`
 
-Fasta file with adapter sequences (Default: `$baseDir/assets/adapters.fa`).
+Fasta file with adapter sequences (Default: `$projectDir/assets/adapters.fa`).
 
 #### `--bbduk_params "--param_a 4 --param_b 5 -param_x"`
 
@@ -673,7 +686,7 @@ This will create the following:
 * Plots of the % of mapped/quantified reads
 * Plots of RNA-class statistics (as many types can be identified, the parameter below `--RNA_classes_to_replace_host` can help to summarise these)
 
-#### `--rna_classes_to_replace_host "$baseDir/data/RNA_classes_to_replace.csv"`
+#### `--rna_classes_to_replace_host "$projectDir/data/RNA_classes_to_replace.tsv"`
 
 Located within the `data/` folder of dualrnaseq, this tab delimited file contains headers which groups similar types of RNA classes together. This helps to keep the RNA-class names simplified for plotting purposes.
 

@@ -20,10 +20,10 @@ def combine_stat_tables(input_files, suffix):
     combined_tables = pd.DataFrame() # initialize data frame
     for input_file in input_files: # iterate over input files
         # read file 
-        table_read = pd.read_csv(input_file,sep=" ", header=None, index_col=1)
+        table_read = pd.read_csv(input_file,sep=r"\s+", header=None, index_col=1)
         # extract sample name
-        sample_name = str(table_read[0][0])
-        table_read = table_read.drop(0,1)
+        sample_name = str(table_read[0].iloc[0])
+        table_read = table_read.drop(columns=0)
         table_read.columns = [sample_name]
         # add new table to combined_tables data frame
         combined_tables = pd.concat([combined_tables, table_read], axis=1) 
@@ -44,4 +44,3 @@ combineTables = combine_stat_tables(args.input_files, args.suffix)
 
 #save results
 combineTables.to_csv(args.output_dir,sep='\t')  
-

@@ -28,22 +28,27 @@
 
 ### 1.1 Quick Start
 
-i. Install [`nextflow`](https://nf-co.re/usage/installation)
+i. Install [Nextflow](https://nextflow.io/docs/latest/install.html) >=25.10.0 with Java >=17. The latest stable release verified on 2026-12-14 is 26.10.8. CI explicitly uses `NXF_SYNTAX_PARSER=v2` for both versions.
 
-ii. Install either [`Docker`](https://docs.docker.com/engine/installation/) or [`Singularity`](https://www.sylabs.io/guides/3.0/user-guide/) for full pipeline reproducibility (please only use [`Conda`](https://conda.io/miniconda.html) as a last resort; see [docs](https://nf-co.re/usage/configuration#basic-configuration-profiles))
+ii. Install [Docker](https://docs.docker.com/engine/install/) and build the analysis image from this checkout. The `nfcore/dualrnaseq:2.0.0` tag is not assumed published on Docker Hub.
 
-iii. Download the pipeline and test it on a minimal dataset with a single command
+iii. From the checked-out pipeline root, build the image and run the minimal dataset:
 
 ```bash
-nextflow run nf-core/dualrnaseq -profile test,<docker/singularity/conda/institute>
+docker build -t nfcore/dualrnaseq:2.0.0 .
+nextflow run . -profile test,docker -with-docker nfcore/dualrnaseq:2.0.0
 ```
 
 > Please check [nf-core/configs](https://github.com/nf-core/configs#documentation) to see if a custom config file to run nf-core pipelines already exists for your Institute. If so, you can simply use `-profile <institute>` in your command. This will enable either `docker` or `singularity` and set the appropriate execution settings for your local compute environment.
 
+Alternatively, install Conda and use `nextflow run . -profile test,conda`; Nextflow resolves the checked-in `environment.yml`. No local pipeline tests, container builds, or Conda solves were performed for this migration. Solver success and runtime behavior remain unverified. Singularity, Apptainer, and Podman users must supply an available image explicitly; a local Docker tag does not establish registry availability.
+
+Dependencies are pinned to stable versions available on 2026-12-14, with compatibility constraints for the shared Linux-64 environment. STAR 2.7.11b requires HTSlib 1.24, so Samtools 1.24 and BBMap 40.05 are retained instead of incompatible Samtools 1.25 / BBMap 40.07. Bioconductor packages require R 4.5; the pinned R 4.5.3 build avoids a libdeflate conflict with PySAM. These are deliberate exceptions to globally newest packages, not a verified Conda lockfile.
+
 iv. Start running your own analysis!
 
 ```bash
-nextflow run nf-core/dualrnaseq -profile <docker/singularity/conda/institute> --input '*_R{1,2}.fastq.gz' --genome_host GRCh38 --genome_pathogen SL1344
+nextflow run . -profile docker --input '*_R{1,2}.fastq.gz' --genome_host GRCh38 --genome_pathogen SL1344 --run_salmon_selective_alignment --libtype ISF
 ```
 
 To see all of the available parameters when running the pipeline, click [here](parameters.md), or [here](https://nf-co.re/launch) for a interactive web-based tool.
@@ -53,7 +58,7 @@ To see all of the available parameters when running the pipeline, click [here](p
 Once ready, a basic command for running the pipeline would be the following:
 
 ```bash
-nextflow run nf-core/dualrnaseq/main.nf -profile docker \
+nextflow run . -profile docker \
 --input "/folder_to_reads/*_R{1,2}.fq.gz" \
 --fasta_host host.fa --fasta_pathogen pathogen.fa \
 --gff_host host.gff --gff_pathogen pathogen.gff \
@@ -74,6 +79,8 @@ results         # Finished results (configurable, see below)
 
 ### 1.3 Updating the pipeline
 
+For this migration, use the checked-out source and rebuild the image after software environment changes. The commands below describe upstream release use and do not imply that version 2.0.0 or its image has been published.
+
 When you run the above command, Nextflow automatically pulls the pipeline code from GitHub and stores it as a cached version. Subsequent runs will use the cached version if available - even if the pipeline has since been updated. To make sure that you're running the latest version, make sure that you regularly run this command so the cached version is the most recent:
 
 ```bash
@@ -81,6 +88,10 @@ nextflow pull nf-core/dualrnaseq
 ```
 
 ### 1.4 Reproducibility
+
+The DSL2 migration changes task wiring and cache identities. Do not assume `-resume` can reuse DSL1 tasks; start with new work and output directories. Record the source commit, Nextflow version, resolved environment, and reference versions. Current nf-core template/lint compliance is not claimed without a successful `nf-core pipelines lint` run.
+
+See the official [DSL1 migration guide](https://nextflow.io/docs/latest/migrations/dsl1.html), [26.04 migration notes](https://nextflow.io/docs/latest/migrations/26-04.html), and [nf-core specifications](https://nf-co.re/docs/specifications/pipelines/overview).
 
 It's a good idea to specify a pipeline version when running on your data. This will ensure results can be reproduced more easily, and can be easily referenced or referred to, particularly when multiple versions are available. If a version number was't strictly defined in a previous run, it can be found in the various reports in the `results` directory.
 
@@ -98,21 +109,26 @@ Several generic profiles are bundled with the pipeline, instructing it to use so
 
 The pipeline also dynamically loads configurations from [https://github.com/nf-core/configs](https://github.com/nf-core/configs) when it runs, making multiple config profiles for various institutional clusters available at run time. For more information and to see if your system is available in these configs, please see the [nf-core/configs documentation](https://github.com/nf-core/configs#documentation).
 
-Note that multiple profiles can be loaded, for example: `-profile test,docker` (the order of arguments is important!). They are loaded in sequence, so later profiles can overwrite earlier profiles.
+For offline runs or when institutional profiles are not needed, pass `--custom_config_base false` to skip this remote include.
+
+Multiple profiles can be loaded, for example `-profile test,docker`. Under the strict syntax parser, they are applied in the supplied order, so later profiles can overwrite earlier settings.
 
 If `-profile` is not specified, the pipeline will run locally and expect all software to be installed and available on the `PATH`. This is _not_ recommended.
 
-The nf-core/dualrnaseq pipeline contains Docker, Singularity, Conda and test configuration profiles:
+The pipeline includes Docker, Singularity, Apptainer, Podman, Conda and test profiles. The following container instructions assume you have built the image locally or supplied an actually published replacement:
 
 * `docker`
   * A generic configuration profile to be used with [Docker](https://docker.com/)
-  * Pulls software from Docker Hub: [`nfcore/dualrnaseq`](https://hub.docker.com/r/nfcore/dualrnaseq/)
+   * Uses the locally built `nfcore/dualrnaseq:2.0.0` image; build it as described above first.
 * `singularity`
   * A generic configuration profile to be used with [Singularity](https://sylabs.io/docs/)
-  * Pulls software from Docker Hub: [`nfcore/dualrnaseq`](https://hub.docker.com/r/nfcore/dualrnaseq/)
+   * Requires an available image, for example a local SIF supplied using `-with-singularity /path/to/dualrnaseq.sif`; the 2.0.0 registry tag is not assumed available.
+* `apptainer`
+   * A generic profile for [Apptainer](https://apptainer.org/).
+   * Supply an available local SIF using `-with-apptainer /path/to/dualrnaseq.sif` until a suitable image is published.
 * `podman`
   * A generic configuration profile to be used with [Podman](https://podman.io/)
-  * Pulls software from Docker Hub: [`nfcore/dualrnaseq`](https://hub.docker.com/r/nfcore/dualrnaseq/)
+   * Requires the image in Podman's own image store or an available registry; Docker's local store is not shared automatically.
 * `conda`
   * Please only use Conda as a last resort i.e. when it's not possible to run the pipeline with Docker, Singularity or Podman.
   * A generic configuration profile to be used with [Conda](https://conda.io/docs/)
@@ -224,7 +240,7 @@ These parameters can be used in two ways:
 
 You can create your own configuration file with sets of reference files and save it to this file which is read each time the pipeline is run: `...conf/genomes.config`
 
-If using a custom genome configuration file, you will need to enable genomes_ignore by passing `genomes_ignore = true`
+If using a custom genome configuration file, skip the bundled references with `--genomes_ignore` and load your file using `-c custom_genomes.config`.
 
 > See the [Nextflow documentation](https://www.nextflow.io/docs/latest/config.html) and [Reference genomes](https://nf-co.re/usage/reference_genomes) for instructions.
 
@@ -357,7 +373,7 @@ Cutadapt is best suited when the library preparation steps and adapter types are
 
 ### 5.2 BBDuk
 
-The advantage of using BBDuk is that no prior knowledge of library preparation steps are needed. There is a file stored within the pipeline (`$baseDir/assets/adapters.fa`) containing common adapter types, from which BBDuk will search through and remove. This is extremely useful when analysing data from public repositories when minimal background has been given. For the full list of parameters, click [here](parameters.md#-BBDuk)
+The advantage of using BBDuk is that no prior knowledge of library preparation steps are needed. There is a file stored within the pipeline (`$projectDir/assets/adapters.fa`) containing common adapter types, from which BBDuk will search through and remove. This is extremely useful when analysing data from public repositories when minimal background has been given. For the full list of parameters, click [here](parameters.md#-BBDuk)
 
 ## 6. Read mapping and quantification
 
@@ -395,7 +411,7 @@ If using this method, the following three parameters (or links in a genome confi
 
 Users have the option to only run STAR if desired. If also running HTSeq-count, you will need to pass `--run_htseq_uniquely_mapped`.
 
-To quantify uniquely mapped host and pathogen reads, the pipeline uses HTSeq-count. In addition to the host gff, other parameters must be specified including `--gff_pathogen`, `--gene_feature_gff_to_quantify_host`, `--host_gff_atribute`, `--gene_feature_gff_to_quantify_pathogen` and `--pathogen_gff_atribute`.
+To quantify uniquely mapped host and pathogen reads, the pipeline uses HTSeq-count. In addition to the host gff, other parameters must be specified including `--gff_pathogen`, `--gene_feature_gff_to_quantify_host`, `--host_gff_attribute`, `--gene_feature_gff_to_quantify_pathogen` and `--pathogen_gff_attribute`.
 
 ## 7. Mapping statistics
 
@@ -414,6 +430,8 @@ To see examples of this output, [click here](output.md#mapping-statistics).
 
 As discussed above in the [Read mapping and quantification section](#62-salmon---quantification-in-alignment-based-mode) above, there are different ways to run the pipeline:
 
+These examples assume the checked-out pipeline path is `dualrnaseq/` and that `custom_genomes.config` defines the named host/pathogen references and any scheduler configuration. Docker examples require the local build described above; Singularity examples require a locally available `dualrnaseq.sif` built from the same environment.
+
 ### Example 1
 
 * Using Docker
@@ -425,11 +443,11 @@ As discussed above in the [Read mapping and quantification section](#62-salmon--
 * Salmon - Selective alignment
 
 ```bash
-nextflow run dualrnaseq/main.nf -profile docker,cluster \
+nextflow run dualrnaseq/main.nf -profile docker -c custom_genomes.config \
 --genome_host "GRCh38" --genome_pathogen "Escherichia_coli_K_12_DH10B" \
---input "folder_to_reads/*.fq.gz" --single_end --genomes_ignore = true \
+--input "folder_to_reads/*.fq.gz" --single_end --genomes_ignore \
 --outdir "/outdir_folder/" \
---run_salmon_selective_alignment \
+--run_salmon_selective_alignment --libtype SF
 ```
 
 ### Example 2
@@ -445,11 +463,11 @@ nextflow run dualrnaseq/main.nf -profile docker,cluster \
 * Custom kmer length
 
  ```bash
-qsub -q all.q nextflow run dualrnaseq/main.nf -profile docker \
+nextflow run dualrnaseq/main.nf -profile docker -c custom_genomes.config \
 --genome_host "GRCm38" --genome_pathogen "C_trachomatis_strain_d" \
---input "folder_to_reads/*{1,2}.fastq.gz" --genomes_ignore = true \
+--input "folder_to_reads/*{1,2}.fastq.gz" --genomes_ignore \
 --outdir "/outdir_folder/" \
---run_salmon_alignment_based_mode --libtype "IU" --incompatPrior 0.0 --kmer_length 19 \
+--run_salmon_alignment_based_mode --libtype "IU" --incompatPrior 0.0 --kmer_length 19
 ```
 
 ### Example 3
@@ -465,11 +483,11 @@ qsub -q all.q nextflow run dualrnaseq/main.nf -profile docker \
 * HTSeq - quantification of uniquely mapped reads
 
  ```bash
-nextflow run dualrnaseq/main.nf -profile singularity \
---genome_host "GRCH38" --genome_pathogen "Mycoplasma_pneumoniae" \
---input "folder_to_reads/*.fq.gz" --single_end --genomes_ignore = true \
+nextflow run dualrnaseq/main.nf -profile singularity -with-singularity dualrnaseq.sif -c custom_genomes.config \
+--genome_host "GRCh38" --genome_pathogen "Mycoplasma_pneumoniae" \
+--input "folder_to_reads/*.fq.gz" --single_end --genomes_ignore \
 --outdir /outdir_folder/ \
---run_star --run_htseq_uniquely_mapped \
+--run_star --run_htseq_uniquely_mapped
 ```
 
 ### Example 4
@@ -485,9 +503,9 @@ nextflow run dualrnaseq/main.nf -profile singularity \
 * All three modes with custom gene attributes
 
 ```bash
-qsub -q all.q nextflow run dualrnaseq/main.nf -profile singularity,cluster \
---genome_host "GRCH38" --genome_pathogen "Salmonella_typhimurium" \
---input "folder_to_reads/*.fq.gz" --single_end --genomes_ignore = true \
+nextflow run dualrnaseq/main.nf -profile singularity -with-singularity dualrnaseq.sif -c custom_genomes.config \
+--genome_host "GRCh38" --genome_pathogen "Salmonella_typhimurium" \
+--input "folder_to_reads/*.fq.gz" --single_end --genomes_ignore \
 --outdir "/outdir_folder/" \
 --run_salmon_alignment_based_mode --libtype "SF" \
 --run_salmon_selective_alignment \
@@ -523,6 +541,8 @@ If you are likely to be running `nf-core` pipelines regularly, it may be a good 
 If you have any questions or issues please send us a message on [Slack](https://nf-co.re/join/slack).
 
 ### AWS Batch specific parameters
+
+The AWS GitHub workflows are manual opt-in submissions. They require an already published analysis image accessible to Batch and an AWS job definition with a Nextflow 26.10.8 / Java >=17 launcher whose entrypoint is `nextflow run`. A locally built CI image cannot be used remotely. The full-data workflow additionally requires an accessible configuration URL; there is no bundled `test_full` profile. Submitting a Batch job does not verify successful completion.
 
 Running the pipeline on AWS Batch requires a couple of specific parameters to be set according to your AWS Batch configuration. Please use [`-profile awsbatch`](https://github.com/nf-core/configs/blob/master/conf/awsbatch.config) and then specify all of the following parameters.
 

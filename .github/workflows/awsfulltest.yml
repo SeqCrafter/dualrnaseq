@@ -1,43 +1,53 @@
 name: nf-core AWS full size tests
-# This workflow is triggered on published releases.
-# It can be additionally triggered manually with GitHub actions workflow dispatch.
-# It runs the -profile 'test_full' on AWS batch
-
+# There is no bundled test_full profile; require an explicit full-data config.
+# Do not launch merely because an image-push workflow completed.
 on:
-  workflow_run:
-    workflows: ["nf-core Docker push (release)"]
-    types: [completed]
   workflow_dispatch:
+    inputs:
+      container:
+        description: Published analysis image accessible to AWS Batch (prefer a digest)
+        required: true
+        type: string
+      config_uri:
+        description: Accessible Nextflow config URL defining full-size inputs and references
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   run-awstest:
-    name: Run AWS full tests
+    name: Submit AWS full-data test
     if: github.repository == 'nf-core/dualrnaseq'
     runs-on: ubuntu-latest
     steps:
-      - name: Setup Miniconda
-        uses: conda-incubator/setup-miniconda@v2
+      - uses: actions/setup-python@v6
         with:
-          auto-update-conda: true
-          python-version: 3.7
-      - name: Install awscli
-        run: conda install -c conda-forge awscli
-      - name: Start AWS batch job
-        # TODO nf-core: You can customise AWS full pipeline tests as required
-        # Add full size test data (but still relatively small datasets for few samples)
-        # on the `test_full.config` test runs with only one set of parameters
-        # Then specify `-profile test_full` instead of `-profile test` on the AWS batch command
+          python-version: '3.12'
+      - name: Install AWS CLI
+        run: python -m pip install awscli
+      # Job definition must use Nextflow 26.10.8 / Java >=17 and
+      # ENTRYPOINT ["nextflow", "run"], with access to the supplied image/config.
+      - name: Submit AWS Batch job
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: eu-west-1
           TOWER_ACCESS_TOKEN: ${{ secrets.AWS_TOWER_TOKEN }}
           AWS_JOB_DEFINITION: ${{ secrets.AWS_JOB_DEFINITION }}
           AWS_JOB_QUEUE: ${{ secrets.AWS_JOB_QUEUE }}
           AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+          ANALYSIS_CONTAINER: ${{ inputs.container }}
+          FULL_CONFIG: ${{ inputs.config_uri }}
         run: |
-          aws batch submit-job \
-            --region eu-west-1 \
-            --job-name nf-core-dualrnaseq \
-            --job-queue $AWS_JOB_QUEUE \
-            --job-definition $AWS_JOB_DEFINITION \
-            --container-overrides '{"command": ["nf-core/dualrnaseq", "-r '"${GITHUB_SHA}"' -profile test_full --outdir s3://'"${AWS_S3_BUCKET}"'/dualrnaseq/results-'"${GITHUB_SHA}"' -w s3://'"${AWS_S3_BUCKET}"'/dualrnaseq/work-'"${GITHUB_SHA}"' -with-tower"], "environment": [{"name": "TOWER_ACCESS_TOKEN", "value": "'"$TOWER_ACCESS_TOKEN"'"}]}'
+          OVERRIDES=$(jq -n --arg revision "$GITHUB_SHA" --arg bucket "$AWS_S3_BUCKET" \
+            --arg image "$ANALYSIS_CONTAINER" --arg config "$FULL_CONFIG" --arg token "$TOWER_ACCESS_TOKEN" \
+            '{command: ["nf-core/dualrnaseq", "-r", $revision, "-profile", "awsbatch", "-c", $config,
+              "-process.container", $image, "--outdir", ("s3://" + $bucket + "/dualrnaseq/full-results-" + $revision),
+              "-w", ("s3://" + $bucket + "/dualrnaseq/full-work-" + $revision), "-with-tower"],
+              environment: [{name: "NXF_VER", value: "26.10.8"},
+                {name: "NXF_SYNTAX_PARSER", value: "v2"}, {name: "TOWER_ACCESS_TOKEN", value: $token}]}')
+          aws batch submit-job --job-name nf-core-dualrnaseq-full \
+            --job-queue "$AWS_JOB_QUEUE" --job-definition "$AWS_JOB_DEFINITION" \
+            --container-overrides "$OVERRIDES"

@@ -1,18 +1,19 @@
-FROM nfcore/base:1.12.1
+FROM ghcr.io/mamba-org/micromamba:2.10.0@sha256:e1476182cd40eb1f7c0cfae4adec9bfd78f3d7f05c61368306abfdc8939c1198
 
 LABEL authors="Bozena Mika-Gospodorz, Regan Hayward" \
       description="Docker image containing all software requirements for the nf-core/dualrnaseq pipeline"
 
 # Install the conda environment
-COPY environment.yml /
-RUN conda env create --quiet -f /environment.yml && conda clean -a
+COPY --chown=$MAMBA_USER:$MAMBA_USER environment.yml /tmp/environment.yml
+RUN micromamba create --yes --strict-channel-priority -f /tmp/environment.yml && micromamba clean --all --yes
 
 # Add conda installation dir to PATH (instead of doing 'conda activate')
-ENV PATH /opt/conda/envs/nf-core-dualrnaseq-1.0.0/bin:$PATH
+ENV ENV_NAME=nf-core-dualrnaseq-2.0.0
+ENV PATH=/opt/conda/envs/nf-core-dualrnaseq-2.0.0/bin:$PATH
 
 # Dump the details of the installed packages to a file for posterity
-RUN conda env export --name nf-core-dualrnaseq-1.0.0 > nf-core-dualrnaseq-1.0.0.yml
+RUN micromamba env export --name nf-core-dualrnaseq-2.0.0 > /opt/conda/nf-core-dualrnaseq-2.0.0.yml
 
 # Instruct R processes to use these empty files instead of clashing with a local version
-RUN touch .Rprofile
-RUN touch .Renviron
+ENV R_PROFILE_USER=/opt/conda/.Rprofile R_ENVIRON_USER=/opt/conda/.Renviron
+RUN touch /opt/conda/.Rprofile /opt/conda/.Renviron

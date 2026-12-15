@@ -1,19 +1,18 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 from __future__ import print_function
 import argparse
 import markdown
 import os
 import sys
-import io
 
 
-def convert_markdown(in_fn):
-    input_md = io.open(in_fn, mode="r", encoding="utf-8").read()
+def convert_markdown(in_file):
+    input_md = in_file.read()
     html = markdown.markdown(
         "[TOC]\n" + input_md,
         extensions=["pymdownx.extra", "pymdownx.b64", "pymdownx.highlight", "pymdownx.emoji", "pymdownx.tilde", "toc"],
         extension_configs={
-            "pymdownx.b64": {"base_path": os.path.dirname(in_fn)},
+            "pymdownx.b64": {"base_path": os.path.dirname(os.path.abspath(in_file.name)) if in_file is not sys.stdin else os.getcwd()},
             "pymdownx.highlight": {"noclasses": True},
             "toc": {"title": "Table of Contents"},
         },
@@ -73,7 +72,7 @@ def wrap_html(contents):
 
 def parse_args(args=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("mdfile", type=argparse.FileType("r"), nargs="?", help="File to convert. Defaults to stdin.")
+    parser.add_argument("mdfile", type=argparse.FileType("r", encoding="utf-8"), nargs="?", default=sys.stdin, help="File to convert. Defaults to stdin.")
     parser.add_argument(
         "-o", "--out", type=argparse.FileType("w"), default=sys.stdout, help="Output file name. Defaults to stdout."
     )
@@ -82,7 +81,7 @@ def parse_args(args=None):
 
 def main(args=None):
     args = parse_args(args)
-    converted_md = convert_markdown(args.mdfile.name)
+    converted_md = convert_markdown(args.mdfile)
     html = wrap_html(converted_md)
     args.out.write(html)
 

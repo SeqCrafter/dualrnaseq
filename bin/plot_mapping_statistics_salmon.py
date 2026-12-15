@@ -22,10 +22,10 @@ import numpy as np
 # function to plot mapping statistics
 def plot_mapping_stats(df_comb,no_samples,profile, x_lab, xticks_np, percentage, m):
     # define color palette
-    my_cmap2= matplotlib.cm.get_cmap('tab20')
+    my_cmap2= matplotlib.colormaps['tab20']
     color = [my_cmap2.colors[1], my_cmap2.colors[0],my_cmap2.colors[15],my_cmap2.colors[14]] 
     # reverse sample order
-    df_comb = df_comb.loc[reversed(df_comb.index)]
+    df_comb = df_comb.iloc[::-1]
     # make plot 
     add_to_size = 5 if no_samples < 4 else 3
     fig = df_comb.plot(kind='barh', stacked=True,figsize=(60, no_samples + 3),legend=True,color = color, width = 0.8, fontsize=40)
@@ -47,7 +47,7 @@ def plot_mapping_stats(df_comb,no_samples,profile, x_lab, xticks_np, percentage,
     # set legent position and format
     fig.legend(loc = 'upper center',ncol=4,bbox_to_anchor=(0.5, 1.2),bbox_transform=plt.gcf().transFigure,frameon=False, prop={'size': 50})
     # set sample names as y labels
-    fig.set_yticklabels(df_comb.index)
+    fig.set_yticks(np.arange(len(df_comb)), labels=df_comb.index)
     # save used table
     df_comb.to_csv("mapping_stats_" + profile + ".tsv",sep='\t')  
     # save plot
@@ -128,8 +128,6 @@ else:
 
 # plot mapping statistics
 plot_mapping_stats(df_comb,no_samples,'samples_total_reads','Number of reads', array_labels2, percentage = False, m = m) 
-
-
 
 
 

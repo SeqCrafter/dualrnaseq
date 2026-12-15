@@ -9,7 +9,6 @@
             "title": "Pipeline - basics",
             "type": "object",
             "description": "Primary parameters for runtime",
-            "default": "",
             "properties": {
                 "name": {
                     "type": "string",
@@ -90,7 +89,7 @@
                     "description": "Pathogen fasta file",
                     "fa_icon": "fas fa-file"
                 },
-                "gff_host_genome": {
+                "gff_host": {
                     "type": "string",
                     "description": "Host GFF file",
                     "fa_icon": "far fa-file"
@@ -127,14 +126,12 @@
                 },
                 "genome_host": {
                     "type": "string",
-                    "default": "GRCh38",
-                    "description": "Name of host genome in the genomes.conf file",
+                    "description": "Name of host genome in the genomes.config file",
                     "fa_icon": "far fa-file"
                 },
                 "genome_pathogen": {
                     "type": "string",
-                    "default": "SL1344",
-                    "description": "Name of host genome in the genomes.conf file",
+                    "description": "Name of pathogen genome in the genomes.config file",
                     "fa_icon": "fas fa-file"
                 },
                 "genomes_ignore": {
@@ -147,7 +144,6 @@
             "title": "FastQC",
             "type": "object",
             "description": "By default, the pipeline utilizes FastQC tool for quality control of raw sequencing reads",
-            "default": "",
             "properties": {
                 "skip_fastqc": {
                     "type": "boolean",
@@ -166,7 +162,6 @@
             "title": "Cutadapt",
             "type": "object",
             "description": "Adapter and read trimming is performed by either Cutadapt or BBDuk with the following related options",
-            "default": "",
             "properties": {
                 "run_cutadapt": {
                     "type": "boolean",
@@ -186,8 +181,8 @@
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "quality_cutoff": {
-                    "type": "integer",
-                    "default": 10,
+                    "type": "string",
+                    "default": "10",
                     "description": "Cutadapt can also remove low-quality read ends. By default, the 3\\u2019 end of each read is trimmed using a cutoff of 10. If you specify two comma-separated cutoffs, the first value represents the 5' cutoff, and the second one the 3' cutoff",
                     "fa_icon": "fas fa-sliders-h"
                 },
@@ -205,7 +200,6 @@
             "title": "BBDuk",
             "type": "object",
             "description": "Adapter and read trimming is performed by either Cutadapt or BBDuk with the following related options",
-            "default": "",
             "properties": {
                 "run_bbduk": {
                     "type": "boolean",
@@ -256,8 +250,7 @@
                 },
                 "adapters": {
                     "type": "string",
-                    "default": "data/adapters.fa",
-                    "description": "Fasta file with adapter sequences (Default: $baseDir/data/adapters.fa)",
+                    "description": "Fasta file with adapter sequences (Default: $projectDir/assets/adapters.fa)",
                     "fa_icon": "far fa-file-alt"
                 },
                 "bbduk_params": {
@@ -268,13 +261,12 @@
                 }
             },
             "fa_icon": "fas fa-cut",
-            "help_text": "BBDuk does not require any prior knowledge about adapter types, searching for common adapter sequences from the file `$baseDir/data/adapters.fa`"
+            "help_text": "BBDuk does not require any prior knowledge about adapter types, searching for common adapter sequences from the file `$projectDir/assets/adapters.fa`"
         },
         "salmon_general": {
             "title": "Salmon - general",
             "type": "object",
             "description": "These parameters are available for Salmon in both Selective Alignment and alignment-based mode",
-            "default": "",
             "properties": {
                 "libtype": {
                     "type": "string",
@@ -282,7 +274,10 @@
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "incompatPrior": {
-                    "type": "integer",
+                    "type": "number",
+                    "default": 0.0,
+                    "minimum": 0,
+                    "maximum": 1,
                     "description": "By default, this is set to 0.0, to ensure that only mappings or alignments that are compatible with the specified library type are considered by Salmon",
                     "fa_icon": "fas fa-sliders-h"
                 },
@@ -293,15 +288,17 @@
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "gene_feature_gff_to_create_transcriptome_host": {
-                    "type": "string",
-                    "default": "['exon', 'tRNA']",
-                    "description": "The pipeline uses gene features from the 3rd column of the host annotative file (gff3) to extract the coordinates of transcripts to be quantified.  By default, the pipeline useanscriptome_hosts exon from the --gff_host file and tRNA from the --gff_host_tRNA file",
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "default": ["exon", "tRNA"],
+                    "description": "Features from column 3 of the host GFF3 used to extract transcript coordinates. Defaults to exon and tRNA from --gff_host and optional --gff_host_tRNA.",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "gene_feature_gff_to_create_transcriptome_pathogen": {
-                    "type": "string",
-                    "default": "['gene', 'sRNA', 'tRNA', 'rRNA']",
-                    "description": "The pipeline uses gene features from the 3rd column of the pathogen annotative fikle (gff3) to extract the coordinates of transcripts to be quantified.  By default, the pipeline uses features as gene, sRNA, tRNA and rRNA from the --gff_pathogen file.",
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "default": ["gene", "sRNA", "tRNA", "rRNA"],
+                    "description": "Features from column 3 of the pathogen GFF3 used to extract transcript coordinates. Defaults to gene, sRNA, tRNA and rRNA from --gff_pathogen.",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "gene_attribute_gff_to_create_transcriptome_host": {
@@ -323,7 +320,6 @@
             "title": "Salmon - Selective alignment",
             "type": "object",
             "description": "Parameters listed below are available only for Salmon with Selective Alignment.",
-            "default": "",
             "properties": {
                 "run_salmon_selective_alignment": {
                     "type": "boolean",
@@ -338,12 +334,12 @@
                 },
                 "writeUnmappedNames": {
                     "type": "boolean",
-                    "description": "By default the pipeline saves names of unmapped reads",
+                    "description": "Save names of unmapped reads (disabled by default).",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "softclipOverhangs": {
                     "type": "boolean",
-                    "description": "By default, the pipeline allows soft-clipping of reads",
+                    "description": "Allow soft-clipping of read overhangs (disabled by default).",
                     "help_text": "\"Soft-clipping allows reads that overhang the beginning or ends of the transcript. In this case, the overhanging section of the read will simply be unaligned, and will not contribute or detract from the alignment score\". If it is set to False, the end-to-end alignment of the entire read is forced, so that the occurrence of any overhangings may affect the alignment score",
                     "fa_icon": "fas fa-sliders-h"
                 },
@@ -380,7 +376,6 @@
             "title": "Salmon - Alignment based mode",
             "type": "object",
             "description": "Options for Alignment-based mode",
-            "default": "",
             "properties": {
                 "run_salmon_alignment_based_mode": {
                     "type": "boolean",
@@ -399,7 +394,6 @@
             "title": "STAR - general",
             "type": "object",
             "description": "These parameters are available for STAR in both quantification modes, using HTSeq and Salmon in alignment-based mode",
-            "default": "",
             "properties": {
                 "run_star": {
                     "type": "boolean",
@@ -451,7 +445,7 @@
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "outFilterMismatchNoverReadLmax": {
-                    "type": "integer",
+                    "type": "number",
                     "default": 1,
                     "description": "Here, you can define a threshold for a ratio of mismatches to read length. The alignment will be considered if the ratio is less than or equal to this value",
                     "fa_icon": "fas fa-sliders-h"
@@ -477,7 +471,7 @@
                 "limitBAMsortRAM": {
                     "type": "integer",
                     "description": "Option to limit RAM when sorting BAM file. If 0, will be set to the genome index size, which can be quite large when running on a desktop or laptop",
-                    "default": "0",
+                    "default": 0,
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "winAnchorMultimapNmax": {
@@ -499,7 +493,6 @@
             "title": "STAR - Salmon - alignment-based mode",
             "type": "object",
             "description": "",
-            "default": "",
             "properties": {
                 "quantTranscriptomeBan": {
                     "type": "string",
@@ -524,7 +517,6 @@
             "title": "STAR - HTseq",
             "type": "object",
             "description": "Parameters available for STAR - HTSeq",
-            "default": "",
             "properties": {
                 "outWigType": {
                     "type": "string",
@@ -554,7 +546,6 @@
         "htseq_general": {
             "title": "HTSeq - general",
             "type": "object",
-            "default": "",
             "properties": {
                 "run_htseq_uniquely_mapped": {
                     "type": "boolean",
@@ -592,11 +583,11 @@
             "title": "HTSeq - features",
             "type": "object",
             "description": "",
-            "default": "",
             "properties": {
                 "gene_feature_gff_to_quantify_host": {
-                    "type": "string",
-                    "default": "['exon', 'tRNA']",
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "default": ["exon", "tRNA"],
                     "description": "Host - gene feature to quantify",
                     "fa_icon": "fas fa-sliders-h"
                 },
@@ -607,8 +598,9 @@
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "gene_feature_gff_to_quantify_pathogen": {
-                    "type": "string",
-                    "default": "['gene', 'sRNA', 'tRNA', 'rRNA']",
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "default": ["gene", "sRNA", "tRNA", "rRNA"],
                     "description": "Pathogen - gene feature to quantify (will likely need to be modified)",
                     "fa_icon": "fas fa-sliders-h"
                 },
@@ -626,7 +618,6 @@
             "title": "RNA mapping statistics",
             "type": "object",
             "description": "",
-            "default": "",
             "properties": {
                 "mapping_statistics": {
                     "type": "boolean",
@@ -636,8 +627,7 @@
                 },
                 "rna_classes_to_replace_host": {
                     "type": "string",
-                    "default": "{base_dir}/data/RNA_classes_to_replace.csv",
-                    "description": "Tab delimited file contains headers which groups similar types of RNA classes together. This helps to keep the RNA-class names simplified for plotting purposes",
+                    "description": "Tab-delimited file grouping similar RNA classes for plotting. Defaults to $projectDir/data/RNA_classes_to_replace.tsv.",
                     "fa_icon": "far fa-file",
                     "help_text": "Initially, the user can run the pipeline without the 'others' class (remove the 'others' column) to identify the concentration of all RNA types,including e.g. scRNAs). Depending on the requirements, the user can decide which types should be included/excluded or grouped together."
                 }
@@ -705,8 +695,7 @@
                 },
                 "tracedir": {
                     "type": "string",
-                    "description": "Directory to keep pipeline Nextflow logs and reports.",
-                    "default": "${params.outdir}/pipeline_info",
+                    "description": "Directory to keep pipeline Nextflow logs and reports. Defaults to <outdir>/pipeline_info.",
                     "fa_icon": "fas fa-cogs",
                     "hidden": true
                 },

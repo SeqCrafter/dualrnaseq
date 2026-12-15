@@ -1,58 +1,68 @@
 name: nf-core CI
-# This workflow runs the pipeline with the minimal test dataset to check that it completes without any syntax errors
 on:
   push:
-    branches:
-      - dev
+    branches: [dev, master, main]
   pull_request:
   release:
     types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
-    name: Run workflow tests
-    # Only run on push if this is the nf-core dev branch (merged PRs)
-    if: ${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'nf-core/dualrnaseq') }}
+    name: Nextflow ${{ matrix.nxf_ver }} / ${{ matrix.analysis.name }}
     runs-on: ubuntu-latest
     env:
-      NXF_VER: ${{ matrix.nxf_ver }}
-      NXF_ANSI_LOG: false
+      NXF_ANSI_LOG: 'false'
+      NXF_SYNTAX_PARSER: v2
     strategy:
+      fail-fast: false
       matrix:
-        # Nextflow versions: check pipeline minimum and current latest
-        nxf_ver: ['20.10.0', '']
+        nxf_ver: ['25.10.0', '26.10.8']
+        analysis:
+          - name: salmon-selective-untrimmed
+            args: --run_bbduk false --run_salmon_selective_alignment true
+          - name: salmon-selective-bbduk
+            args: --run_bbduk true --run_salmon_selective_alignment true --generate_salmon_uniq_ambig true
+          - name: salmon-selective-cutadapt
+            args: --run_bbduk false --run_cutadapt true --run_salmon_selective_alignment true
+          - name: star-htseq
+            args: --run_bbduk false --run_salmon_selective_alignment false --run_star true --run_htseq_uniquely_mapped true
+          - name: salmon-alignment
+            args: --run_bbduk false --run_salmon_selective_alignment false --run_salmon_alignment_based_mode true --generate_salmon_uniq_ambig true
+          - name: combined
+            args: --run_bbduk true --run_salmon_selective_alignment true --run_salmon_alignment_based_mode true --run_star true --run_htseq_uniquely_mapped true --generate_salmon_uniq_ambig true
+          - name: skip-qc-statistics
+            args: --run_bbduk false --run_salmon_selective_alignment true --skip_fastqc true --mapping_statistics false
     steps:
       - name: Check out pipeline code
-        uses: actions/checkout@v2
-
-      - name: Check if Dockerfile or Conda environment changed
-        uses: technote-space/get-diff-action@v4
-        with:
-          FILES: |
-            Dockerfile
-            environment.yml
-
-      - name: Build new docker image
-        if: env.MATCHED_FILES
-        run: docker build --no-cache . -t nfcore/dualrnaseq:1.0.0
-
-      - name: Pull docker image
-        if: ${{ !env.MATCHED_FILES }}
-        run: |
-          docker pull nfcore/dualrnaseq:dev
-          docker tag nfcore/dualrnaseq:dev nfcore/dualrnaseq:1.0.0
+        uses: actions/checkout@v6
 
       - name: Install Nextflow
-        env:
-          CAPSULE_LOG: none
+        uses: nf-core/setup-nextflow@v2
+        with:
+          version: ${{ matrix.nxf_ver }}
 
-        run: |
-          wget -qO- get.nextflow.io | bash
-          sudo mv nextflow /usr/local/bin/
+      # The 2.0.0 image is not assumed to be published on Docker Hub.
+      - name: Build checked-in analysis environment
+        run: docker build --tag nfcore/dualrnaseq:2.0.0 .
 
       - name: Run pipeline with test data
-        # TODO nf-core: You can customise CI pipeline run tests as required
-        # For example: adding multiple test runs with different parameters
-        # Remember that you can parallelise this by using strategy.matrix
-        run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile test,docker
+        env:
+          ANALYSIS_ARGS: ${{ matrix.analysis.args }}
+        run: >-
+          nextflow run "$GITHUB_WORKSPACE" -profile test,docker
+          -with-docker nfcore/dualrnaseq:2.0.0
+          --outdir results $ANALYSIS_ARGS
+
+      - name: Save workflow diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nextflow-${{ matrix.nxf_ver }}-${{ matrix.analysis.name }}
+          include-hidden-files: true
+          path: |
+            .nextflow.log
+            results/pipeline_info/

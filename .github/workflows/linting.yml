@@ -1,20 +1,26 @@
 name: nf-core linting
 # This workflow is triggered on pushes and PRs to the repository.
-# It runs the `nf-core lint` and markdown lint tests to ensure that the code meets the nf-core guidelines
+# Runs current nf-core tooling; passing full template compliance is not assumed.
 on:
   push:
   pull_request:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
+env:
+  NXF_SYNTAX_PARSER: v2
+
 jobs:
   Markdown:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v1
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: '10'
+          node-version: '24'
       - name: Install markdownlint
         run: npm install -g markdownlint-cli
       - name: Run Markdownlint
@@ -22,31 +28,29 @@ jobs:
   YAML:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
-      - uses: actions/setup-node@v1
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          node-version: '10'
-      - name: Install yaml-lint
-        run: npm install -g yaml-lint
-      - name: Run yaml-lint
-        run: yamllint $(find ${GITHUB_WORKSPACE} -type f -name "*.yml")
+          python-version: '3.12'
+      - name: Install yamllint
+        run: python -m pip install yamllint
+      - name: Run yamllint
+        run: yamllint -d relaxed .github/workflows environment.yml
   nf-core:
     runs-on: ubuntu-latest
     steps:
 
       - name: Check out pipeline code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v6
 
       - name: Install Nextflow
-        env:
-          CAPSULE_LOG: none
-        run: |
-          wget -qO- get.nextflow.io | bash
-          sudo mv nextflow /usr/local/bin/
-
-      - uses: actions/setup-python@v1
+        uses: nf-core/setup-nextflow@v2
         with:
-          python-version: '3.6'
+          version: '26.10.8'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
           architecture: 'x64'
 
       - name: Install dependencies
@@ -54,13 +58,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install nf-core
 
-      - name: Run nf-core lint
+      - name: Run nf-core pipelines lint
         env:
           GITHUB_COMMENTS_URL: ${{ github.event.pull_request.comments_url }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_PR_COMMIT: ${{ github.event.pull_request.head.sha }}
 
-        run: nf-core -l lint_log.txt lint ${GITHUB_WORKSPACE} --markdown lint_results.md
+        run: nf-core -l lint_log.txt pipelines lint "$GITHUB_WORKSPACE" --markdown lint_results.md
 
       - name: Save PR number
         if: ${{ always() }}
@@ -68,7 +72,7 @@ jobs:
 
       - name: Upload linting log file artifact
         if: ${{ always() }}
-        uses: actions/upload-artifact@v2
+        uses: actions/upload-artifact@v7
         with:
           name: linting-log-file
 

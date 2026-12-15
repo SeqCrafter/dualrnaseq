@@ -1,6 +1,6 @@
 name: nf-core Docker push (release)
 # This builds the docker image and pushes it to DockerHub
-# Runs on nf-core repo releases and push event to 'dev' branch (PR merges)
+# Publishes only on a release event; publication must succeed before remote use.
 on:
   release:
     types: [published]
@@ -16,14 +16,22 @@ jobs:
       DOCKERHUB_PASS: ${{ secrets.DOCKERHUB_PASS }}
     steps:
       - name: Check out pipeline code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name }}
 
-      - name: Build new docker image
-        run: docker build --no-cache . -t nfcore/dualrnaseq:latest
+      - name: Build release Docker image
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          docker build --no-cache . -t "nfcore/dualrnaseq:$VERSION" -t nfcore/dualrnaseq:latest
 
       - name: Push Docker image to DockerHub (release)
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
+          VERSION="${RELEASE_TAG#v}"
           echo "$DOCKERHUB_PASS" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          docker push "nfcore/dualrnaseq:$VERSION"
           docker push nfcore/dualrnaseq:latest
-          docker tag nfcore/dualrnaseq:latest nfcore/dualrnaseq:${{ github.event.release.tag_name }}
-          docker push nfcore/dualrnaseq:${{ github.event.release.tag_name }}

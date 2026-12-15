@@ -26,12 +26,16 @@ import math
 
 # function to plot scatter plots
 def scatter_plot(TPM_log, TPMs, name_1, name_2, lim_plot, organism):
-    g1 = sns.JointGrid('rep1',y='rep2', data=TPM_log, height = 6)
+    g1 = sns.JointGrid(x='rep1', y='rep2', data=TPM_log, height = 6)
     g1 = g1.plot_joint(plt.scatter,edgecolor="black", linewidth = 0.5)
     # calculate pearson's correlation coefficient
-    stat = lambda a,b: stats.pearsonr(TPMs.rep1,TPMs.rep2)
+    pairs = TPMs.replace([np.inf, -np.inf], np.nan).dropna()
+    correlation = float('nan')
+    if len(pairs) >= 2 and pairs.rep1.nunique() > 1 and pairs.rep2.nunique() > 1:
+        correlation = stats.pearsonr(pairs.rep1, pairs.rep2).statistic
     # add label with pearson's correlation coefficient
-    g1 =g1.annotate(stat, template="{stat}: {val:.4f}", stat="Pearson's r", loc="upper left", fontsize=15)  # {stat}: {val:.2f} (p = {p:.3g}) with p-value
+    g1.ax_joint.text(0.05, 0.95, f"Pearson's r: {correlation:.4f}",
+                     transform=g1.ax_joint.transAxes, va='top', fontsize=15)
     g1.ax_marg_x.set_axis_off()
     g1.ax_marg_y.set_axis_off()
     plt.xlabel(r'$\mathrm{log_{10}TPM}$'+ '\n' + '\n' +  name_1.split('_TPM')[0] ,fontsize=15, labelpad= 5)

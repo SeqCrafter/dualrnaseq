@@ -44,7 +44,7 @@ def get_gene_type_host(gene_RNAtype_counts, set_RNA_classes,gene_attribute):
     for RNA_class_group, RNA_classes in list(set_RNA_classes.items()):
         # identify main RNA class for each gene/transcript
         for gene in gene_RNAtype_counts:
-            if gene['gene_type'] in RNA_classes:
+            if (gene['gene_type'] == RNA_classes if isinstance(RNA_classes, str) else gene['gene_type'] in RNA_classes):
                 gene['gene_type'] = RNA_class_group
     # create data frame from dict. and save it
     gene_RNAtype_counts_df = pd.DataFrame.from_dict(gene_RNAtype_counts) 
@@ -56,7 +56,7 @@ def sum_counts_for_each_RNA_class(gene_RNAtype_counts, set_RNA_classes):
     # iterate over RNA classes {'main RNA class': ['RNA subclasses']}
     for RNA_class_group, RNA_classes in list(set_RNA_classes.items()):
         # extract genes from particular RNA class
-        all_genes_in_RNA_class = ([gene for gene in gene_RNAtype_counts if gene['gene_type'] in RNA_class_group])
+        all_genes_in_RNA_class = ([gene for gene in gene_RNAtype_counts if gene['gene_type'] == RNA_class_group])
         # sum counts for all genes from the same RNA class
         class_sum_counts = sum([gene_counts['counts'] for gene_counts in all_genes_in_RNA_class])
         # add dictionary of RNA class and summed number of reads
@@ -80,8 +80,8 @@ def RNA_classes_for_each_sample(quantification_table_path,gene_types,set_RNA_cla
     quantification_table = pd.read_csv(quantification_table_path, sep = '\t',index_col=0, dtype=types_dict)
     quantification_table = quantification_table.fillna(0)
     # initialize RNA class statistic data frames 
-    df_percentage_RNA_all_samples  = pd.DataFrame(columns = set_RNA_classes,index=['NA'])
-    df_RNA_classes_sum_counts_all_samples  = pd.DataFrame(columns = set_RNA_classes,index=['NA'])
+    df_percentage_RNA_all_samples = pd.DataFrame(columns=list(set_RNA_classes), dtype=float)
+    df_RNA_classes_sum_counts_all_samples = pd.DataFrame(columns=list(set_RNA_classes), dtype=float)
     # calculate statistics for each sample 
     for sample_name in quantification_table:
         # extract columns with Number of Reads
@@ -183,5 +183,3 @@ elif args.organism == 'host':
 
 # calculate RNA class statistics for either host or pathogen
 RNA_classes_for_each_sample(args.quantification_table,gene_types,dict_set_RNA_classes,args.organism, args.quantifier, args.gene_attribute)
-
-

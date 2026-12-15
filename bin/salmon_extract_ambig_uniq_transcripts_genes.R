@@ -25,16 +25,26 @@ args<-commandArgs(TRUE)
 
 
 #Load in the annotations file
-annotations <- read.table(args[4], header = TRUE)
+annotations <- read.delim(args[4], stringsAsFactors = FALSE, colClasses = "character", check.names = FALSE)
 
-tx2gene <-annotations[,c('transcript_id','gene_id')]
+tx2gene <- unique(annotations[,c('transcript_id','gene_id'), drop = FALSE])
 
 #Read in quant.sf
-try(quant_df <- read.delim(args[1],header = T, stringsAsFactors = F))
+quant_df <- read.delim(args[1], stringsAsFactors = FALSE, check.names = FALSE,
+                       colClasses = c("character", rep("numeric", 4)))
 #Read in ambig_info.tsv
-try(ambig_df <- read.table(args[2],header = T, stringsAsFactors = F))
+ambig_df <- read.delim(args[2], stringsAsFactors = FALSE, check.names = FALSE)
 
 #Join tables together
+if ("Name" %in% names(ambig_df)) {
+  ambig_df$Name <- as.character(ambig_df$Name)
+  positions <- match(quant_df$Name, ambig_df$Name)
+  if (anyNA(positions)) stop("Ambiguity counts are missing transcript IDs from quant.sf")
+  ambig_df <- ambig_df[positions, setdiff(names(ambig_df), "Name"), drop = FALSE]
+} else if (nrow(quant_df) != nrow(ambig_df)) {
+  stop("Salmon ambiguity counts and quant.sf have different numbers of transcripts")
+}
+# Salmon's standard ambiguity table has only counts, in quant.sf transcript order.
 input_df <- cbind(quant_df, ambig_df)
 
 #Extract out Host and Pathogen annotations

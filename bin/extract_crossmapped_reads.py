@@ -23,7 +23,7 @@ def check_reference_organisms(read_reference_name, host_reference_names,pathogen
     elif read_reference_name in pathogen_reference_names: # if reference of read is in the list of pathogen references, set pathogen as reference
         reference = 'pathogen'
     else:
-        print(('There is no ' + read_reference_name + ' in the reference name set'))
+        print('There is no ' + str(read_reference_name) + ' in the reference name set', file=sys.stderr)
     return reference
 
 # function to add read and its reference to dictionary
@@ -46,15 +46,16 @@ def find_and_save_cross_mapped_reads(multimapped_reads_with_reference, output_fi
 
 # function to identify and save cross-mapped reads
 def read_reads_from_samfile(sam_file_name, host_reference_names, pathogen_reference_names, output_file_name): 
-    # read bam file
-    samfile = pysam.AlignmentFile(sam_file_name, "rb")
     # initialize dictionary of multi-mapped reads
     multimapped_reads = dict()
-    for read in samfile: # iterate over reads from bam file
-        # find reference the read mapped to 
-        reference_organisms = check_reference_organisms(read.reference_name,host_reference_names,pathogen_reference_names)
-        # add read and reference to multimapped_reads dict.
-        add_read(multimapped_reads,read.query_name,reference_organisms)
+    # The shell wrappers supply SAM text from `samtools view -h`, not BAM bytes.
+    with pysam.AlignmentFile(sam_file_name, "r") as samfile:
+        for read in samfile:
+            if read.is_unmapped:
+                continue
+            reference_organisms = check_reference_organisms(read.reference_name,host_reference_names,pathogen_reference_names)
+            if reference_organisms:
+                add_read(multimapped_reads,read.query_name,reference_organisms)
     # find and save cross-mapped reads
     find_and_save_cross_mapped_reads(multimapped_reads,output_file_name)
         
@@ -67,12 +68,11 @@ parser.add_argument("-p_ref", "--pathogen_reference_names", metavar='<pathogen_r
 args = parser.parse_args()
 
 # create list of host and pathogen chromosome/plasmid names
-host_reference_names = [line.rstrip() for line in open(args.host_reference_names)]
-pathogen_reference_names = [line.rstrip() for line in open(args.pathogen_reference_names)]
+host_reference_names = {line.rstrip() for line in open(args.host_reference_names)}
+pathogen_reference_names = {line.rstrip() for line in open(args.pathogen_reference_names)}
 
 
 # identify and extract cross-mapped reads
-read_reads_from_samfile(sys.stdin, host_reference_names, pathogen_reference_names, args.output)
-
+read_reads_from_samfile('-', host_reference_names, pathogen_reference_names, args.output)
 
 

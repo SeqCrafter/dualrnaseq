@@ -14,7 +14,7 @@ Homepage: https://github.com/nf-core/dualrnaseq
 ------------------------------------------
 
 
-Brief description: 
+Brief description:
 ------------------------------------------
 Extract host and pathogen expression using three methods, with options for various statistical outputs.
 1) STAR + HTSeq
@@ -25,8 +25,8 @@ Extract host and pathogen expression using three methods, with options for vario
 
 
 
-def helpMessage() {
-    log.info nfcoreHeader()
+def helpMessage(params, workflow, log, projectDir) {
+    log.info WorkflowSupport.nfcoreHeader(params, workflow)
     log.info"""
 
     Usage:
@@ -42,19 +42,19 @@ def helpMessage() {
 
     References and annotative files can be specified in the configuration file.
     Alternatively, the following params can be edited directly.
-    
+
     Library type and genome files:
       --single_end      [bool]  Specifies that the input is single-end reads (default: false)
       --fasta_host      [file]  Host genome ("folder/file.fa")
       --fasta_pathogen  [file]  Pathogen genome
-      
+
     Annotation files:
       --gff_host        [file]   Host GFF
       --gff_pathogen    [file]   Pathogen GFF
       --gff_host_tRNA   [file]   Host tRNA (optional)
 
     The pipeline will automatically generate transcriptome files for both the host and pathogen.
-    These parameters should only be used when using custom transcriptome files 
+    These parameters should only be used when using custom transcriptome files
 
     Other options:
       --outdir [file]                 The output directory where the results will be saved
@@ -72,10 +72,10 @@ def helpMessage() {
       --transcriptome_host                             [file]    Custom host transcriptome
                                                                 (Default: "")
       --transcriptome_pathogen                         [file]    Custom pathogen transcriptome
-                                                                (Default: "")  
-      
+                                                                (Default: "")
+
     Trimming is performed by either Cutadapt or BBDuk with the following related options
-    
+
     Cutadapt:
       --run_cutadapt    [bool]  To run cutadapt (Default: false)
       --a               [str]   Adapter sequence for single-end reads or first reads of paired-end data
@@ -83,75 +83,75 @@ def helpMessage() {
       --A               [str]   Adapter sequence for second reads of paired-end data
                                 (Default: "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT")
       --quality-cutoff  [int]   Cutoff to remove low-quality ends of reads. (Default: 10)
-                                A single cutoff value is used to trim the 3’ end of reads. 
-                                If two comma-separated cutoffs are defined, the first value reprerents 5’ cutoff, 
+                                A single cutoff value is used to trim the 3’ end of reads.
+                                If two comma-separated cutoffs are defined, the first value reprerents 5’ cutoff,
                                 and the second value defines the 3’ cutoff.
       --cutadapt_params [str]   Set of additional cutadapt parameters
-    
+
     BBDuk:
       --run_bbduk    [bool]    To run BBDuk (Default: false)
       --minlen       [int]     Reads shorter than this after trimming will be discarded.
                                Pairs will be discarded if both are shorter.
                                (Default: 18)
-      --qtrim        [str]     To trim read ends to remove bases with quality below trimq. 
-                               Possible options:rl (trim both ends), f (neither end), r (right end only), 
-                               l (left end only), w (sliding window). 
+      --qtrim        [str]     To trim read ends to remove bases with quality below trimq.
+                               Possible options:rl (trim both ends), f (neither end), r (right end only),
+                               l (left end only), w (sliding window).
                                (Default: "r")
-      --trimq        [int]     Cutoff to trim regions with average quality BELOW given value. 
-                               Option is avaiable if qtrim is set to something other than f. 
+      --trimq        [int]     Cutoff to trim regions with average quality BELOW given value.
+                               Option is avaiable if qtrim is set to something other than f.
                                (Default: 10)
-      --ktrim        [str]     To trim reads to remove bases matching reference kmers. 
-                               Avaiable options: f (don't trim), r (trim to the right - 3' adapters), 
-                               l (trim to the left - 5' adapters). 
+      --ktrim        [str]     To trim reads to remove bases matching reference kmers.
+                               Avaiable options: f (don't trim), r (trim to the right - 3' adapters),
+                               l (trim to the left - 5' adapters).
                                (Default: "r")
-      --k            [int]     Kmer length used for finding contaminants (adapters). Contaminants 
+      --k            [int]     Kmer length used for finding contaminants (adapters). Contaminants
                                shorter than k will not be found. k must be at least 1.
                                (Default: 17)
-      --mink        [int]      Look for shorter kmers at read tips down to this length, 
+      --mink        [int]      Look for shorter kmers at read tips down to this length,
                                when k-trimming or masking. 0 means disabled.  Enabling
                                this will disable maskmiddle.
                                (Default: 11)
       --hdist        [int]     Maximum Hamming distance for ref kmers (subs only).
                                (Default: 1)
       --adapters     [file]    Fasta file with adapter sequences (Default: $projectDir/data/adapters.fa)
-      --bbduk_params [str]     Set of additional BBDuk parameters 
-    
+      --bbduk_params [str]     Set of additional BBDuk parameters
+
     Basic quality control is reported through FastQC, which is run on raw reads and trimmed reads.
-    
+
     FastQC:
       --skip_fastqc      [bool]  Option to skip running FastQC
       --fastqc_params   [str]   Set of additional fastqc parameters
-      
+
     The following options are related to the three main methods to extract gene expression:
-    
+
     Salmon:
-      --libtype                     [str]   To define the type of sequencing library of your data 
+      --libtype                     [str]   To define the type of sequencing library of your data
                                             (Default:'')
       --kmer_length                 [int]   To define the k-mer length (-k parameter in Salmon)
                                             (Default: 21)
       --writeUnmappedNames          [bool]  By default the pipeline does not save names of unmapped reads
                                             (Default: false)
-      --softclipOverhangs           [bool]  By default, the pipeline does not allow soft-clipping of reads 
+      --softclipOverhangs           [bool]  By default, the pipeline does not allow soft-clipping of reads
                                             (Default: false)
-      --incompatPrior               [int]   This is set to 0.0, to ensure that only mappings or alignments that 
-                                            are compatible with the specified library type are considered by Salmon 
+      --incompatPrior               [int]   This is set to 0.0, to ensure that only mappings or alignments that
+                                            are compatible with the specified library type are considered by Salmon
                                             (Default: 0.0)
-      --dumpEq                      [bool]  To save the equivalence classes and their counts, change this option to True 
+      --dumpEq                      [bool]  To save the equivalence classes and their counts, change this option to True
                                             (Default: false)
-      --writeMappings               [bool]  If set to True, the pipeline will create a files named mapping.sam 
+      --writeMappings               [bool]  If set to True, the pipeline will create a files named mapping.sam
                                             containing mapping information
                                             (Default: false)
-      --keepDuplicates              [bool]  Option to remove/collapse identical transcripts during the indexing stage 
+      --keepDuplicates              [bool]  Option to remove/collapse identical transcripts during the indexing stage
                                             (Default: false)
       --generate_salmon_uniq_ambig  [bool]  Option to extract all of the unique and ambigious reads after quantification
-                                            Works for both Selective alignment and alignment-based modes 
-                                            (Default: false)					      
-      
+                                            Works for both Selective alignment and alignment-based modes
+                                            (Default: false)
+
     Salmon selective alignment:
       --run_salmon_selective_alignment                      [bool]   Run this mode
                                                                      (Default: false)
       --gene_attribute_gff_to_create_transcriptome_host     [str]    Host transcriptome  - gene attributes
-                                                                     (Default: transcript_id) 
+                                                                     (Default: transcript_id)
       --gene_feature_gff_to_create_transcriptome_host       [str]    Host transcriptome  - gene feature
                                                                      (Default: ["exon", "tRNA"])
       --gene_attribute_gff_to_create_transcriptome_pathogen [str]    Pathogen transcriptome - gene attribute
@@ -160,20 +160,20 @@ def helpMessage() {
                                                                      (Default: ["gene","sRNA","tRNA","rRNA"] )
       --salmon_sa_params_index                              [str]    Set of additional parameters for creating an index with Salmon Selective Alignment
       --salmon_sa_params_mapping                            [str]    Set of additional parameters for mapping with Salmon Selective Alignment
-      
+
     STAR - general options available for both modes, genome mapping with HTSeq quantification and salmon - alignment-based mode:
       --run_star                          [bool]   Run STAR
                                                    (Default: false)
-      --outSAMunmapped                    [str]    By default, the pipeline saves unmapped reads 
-                                                   within the main BAM file. If you want to switch off this option, 
+      --outSAMunmapped                    [str]    By default, the pipeline saves unmapped reads
+                                                   within the main BAM file. If you want to switch off this option,
                                                    set the --outSAMunmapped flag to None
                                                    (Default: Within)
       --outSAMattributes                  [str]    To specify the attributes of the output BAm file
                                                    (Default: Standard)
       --outFilterMultimapNmax             [int]    To specify the maximum number of loci a read is allowed to map to
                                                    (Default: 999)
-      --outFilterType                     [str]    By default, the pipeline keeps reads containing junctions that 
-                                                   passed filtering into the file SJ.out.tab. This option reduces 
+      --outFilterType                     [str]    By default, the pipeline keeps reads containing junctions that
+                                                   passed filtering into the file SJ.out.tab. This option reduces
                                                    the number of ”spurious” junctions
                                                    (Default: BySJout)
       --alignSJoverhangMin                [int]    The number of minimum overhang for unannotated junctions
@@ -181,14 +181,14 @@ def helpMessage() {
       --alignSJDBoverhangMin              [int]    The number of minimum overhang for annotated junctions
                                                    (Default: 1)
       --outFilterMismatchNmax             [int]    To define a threshold for the number of mismatches to be allowed.
-                                                   The pipeline uses a large number to switch this filter off 
+                                                   The pipeline uses a large number to switch this filter off
                                                    (Default: 999)
-      --outFilterMismatchNoverReadLmax    [int]    Here, you can define a threshold for a ratio of mismatches to 
-                                                   read length. The alignment will be considered if the ratio is 
-                                                   less than or equal to this value. For 2x100b, max number of 
+      --outFilterMismatchNoverReadLmax    [int]    Here, you can define a threshold for a ratio of mismatches to
+                                                   read length. The alignment will be considered if the ratio is
+                                                   less than or equal to this value. For 2x100b, max number of
                                                    mismatches is 0.04x200=8 for paired-end reads
                                                    (Default: 1)
-      --alignIntronMin                    [int]    By default, the nf-core dualrnaseq pipeline uses 20 as a 
+      --alignIntronMin                    [int]    By default, the nf-core dualrnaseq pipeline uses 20 as a
                                                    minimum intron length. If the genomic gap is smaller than this
                                                    value, it is considered as a deletion
                                                    (Default: 20)
@@ -196,41 +196,41 @@ def helpMessage() {
                                                    (Default: 1000000)
       --alignMatesGapMax                  [int]    The maximum genomic distance between mates is 1,000,000
                                                    (Default: 1000000)
-      --limitBAMsortRAM                   [int]    Option to limit RAM when sorting BAM file. 
-                                                   If 0, will be set to the genome index size, which can be quite 
+      --limitBAMsortRAM                   [int]    Option to limit RAM when sorting BAM file.
+                                                   If 0, will be set to the genome index size, which can be quite
                                                    large when running on a desktop or laptop
                                                    (Default: 0)
-      --winAnchorMultimapNmax             [int]    By default, the nf-core dualrnaseq pipeline uses 999 as a 
+      --winAnchorMultimapNmax             [int]    By default, the nf-core dualrnaseq pipeline uses 999 as a
                                                    maximum number of loci anchors that are allowed to map to
                                                    (Default: 999)
       --sjdbOverhang                      [int]    To specify the length of the donor/acceptor sequence on each side of the junctions
                                                    used in constructing the splice junctions database.
                                                    ideally = (mate length - 1)
                                                    (Default: 100)
-      
+
     STAR - additional options available only for genome mapping with HTSeq quantification mode
       --outWigType                        [str]    Used to generate signal outputs, such as "wiggle" and "bedGraph"
                                                    (Default: None)
-      --outWigStrand                      [str]    Options are Stranded or Unstranded when defining 
+      --outWigStrand                      [str]    Options are Stranded or Unstranded when defining
                                                    the strandedness of wiggle/bedGraph output
                                                    (Default: Stranded)
       --star_index_params                 [str]    Set of additional parameters for creating an index with STAR
       --star_alignment_params             [str]    Set of additional parameters for alignment with STAR
-      
+
     STAR - additional options available only for Salmon - alignment-based mode:
-      --quantTranscriptomeBan             [str]    The nf-core/dualrnaseq pipeline runs STAR to generate a 
-                                                   transcriptomic alignments. By default, it allows for insertions, 
-                                                   deletions and soft-clips (Singleend option). To prohibit this 
+      --quantTranscriptomeBan             [str]    The nf-core/dualrnaseq pipeline runs STAR to generate a
+                                                   transcriptomic alignments. By default, it allows for insertions,
+                                                   deletions and soft-clips (Singleend option). To prohibit this
                                                    behaviour, specify IndelSoftclipSingleend
                                                    (Default: Singleend)
       --star_salmon_index_params          [str]    Set of additional parameters for creating an index with STAR in salmon alignment-based mode
       --star_salmon_alignment_params      [str]    Set of additional parameters for alignment with STAR in salmon alignment-based mode
-      
+
     Salmon - alignment-based mode:
       --run_salmon_alignment_based_mode   [bool]   Option to run Salmn in alignment mode
                                                    (Default: false)
       -- salmon_alignment_based_params    [str]    Set of additional parameters for Salmon in alignment-based mode
-      
+
     HTSeq:
       --run_htseq_uniquely_mapped               [bool]   Option to run HTSeq
                                                          (Default: false)
@@ -239,8 +239,8 @@ def helpMessage() {
       --max_reads_in_buffer                     [int]    To define the number of maximum reads allowed to
                                                          stay in memory until the mates are found
                                                          Has an effect for paired-end reads
-                                                         (Default: 30000000) 
-      --minaqual                                [int]    To specify a threshold for a minimal MAPQ alignment quality.(Default: 10) 
+                                                         (Default: 30000000)
+      --minaqual                                [int]    To specify a threshold for a minimal MAPQ alignment quality.(Default: 10)
                                                          Reads with the MAPQ alignment quality below the given number will be removed
                                                          (Default: 10)
       --htseq_params                            [str]    Set of additional parameters for HTSeq
@@ -252,27 +252,27 @@ def helpMessage() {
                                                          (Default: gene_id )
       --pathogen_gff_attribute                  [str]    Pathogen - attribute from GFF
                                                          (Default: locus_tag)
-     
+
     RNA mapping statistics:
       --mapping_statistics               [bool]   Option to generate mapping statistics. This will create the following:
                                                   - Count the total number of reads before and after trimming
                                                   - Scatterplots comparing all replicates (separate for both host and pathogen reads)
                                                   - Plots of the % of mapped/quantified reads
-                                                  - Plots of RNA-class statistics (as many types can be identified, 
+                                                  - Plots of RNA-class statistics (as many types can be identified,
                                                     the parameter below --rna_classes_to_replace_host can help to summarise these)
                                                   (Default: false)
-      --rna_classes_to_replace_host      [file]   Located within the data/ directory, this tab delimited file contains headers which 
-                                                  groups similar types of RNA classes together. This helps to keep the RNA-class 
+      --rna_classes_to_replace_host      [file]   Located within the data/ directory, this tab delimited file contains headers which
+                                                  groups similar types of RNA classes together. This helps to keep the RNA-class
                                                   names simplified for plotting purposes.
                                                   (Default: $projectDir/data/RNA_classes_to_replace.tsv)
-   
+
     Report options:
-      --email                   [email]   Set this parameter to your e-mail address to get a summary e-mail with details of the 
+      --email                   [email]   Set this parameter to your e-mail address to get a summary e-mail with details of the
                                           run sent to you when the workflow exits
                                           (Default: false)
       --email_on_fail           [email]   Same as --email, except only send mail if the workflow is not successful
-                                          (Default: false)  
-      --max_multiqc_email_size  [str]     Theshold size for MultiQC report to be attached in notification email. 
+                                          (Default: false)
+      --max_multiqc_email_size  [str]     Theshold size for MultiQC report to be attached in notification email.
                                           If file generated by pipeline exceeds the threshold, it will not be attached
                                           (Default: 25MB)
       --plaintext_email         [bool]    Set to receive plain-text e-mails instead of HTML formatted
@@ -290,9 +290,3291 @@ def helpMessage() {
 }
 
 
+process get_software_versions {
+    publishDir "${params.outdir}/pipeline_info", mode: params.publish_dir_mode,
+        saveAs: { filename ->
+                      if (filename.indexOf(".csv") > 0) filename
+                      else null
+                }
+
+    output:
+    path 'software_versions_mqc.yaml', emit: out1
+    path "software_versions.csv", emit: out2
+
+    script:
+    """
+    echo $workflow.manifest.version > v_pipeline.txt
+    echo $nextflow.version > v_nextflow.txt
+    python --version > v_python.txt
+    R --version > v_r.txt
+    cutadapt --version > v_cutadapt.txt
+    fastqc --version > v_fastqc.txt
+    multiqc --version > v_multiqc.txt
+    if command -v STAR >/dev/null 2>&1; then
+        STAR --version > v_star.txt
+    fi
+    htseq-count . . --version > v_htseq.txt
+    samtools --version > v_samtools.txt
+    gffread --version > v_gffread.txt 2>&1
+    salmon --version > v_salmon.txt
+    scrape_software_versions.py &> software_versions_mqc.yaml
+    """
+}
+
+process check_replicates {
+    tag "check_replicates"
+
+    label 'process_high'
+
+    input:
+    val(sample_name)
+
+    output:
+    stdout, emit: out1
+
+
+
+
+
+
+    script:
+"""
+    python ${workflow.projectDir}/bin/check_replicates.py -s ${sample_name} 2>&1
+    """
+}
+
+// Script variables used in output declarations intentionally omit def (process output scope).
+process uncompress_pathogen_fasta_genome {
+    tag "uncompress_pathogen_genome"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    label 'process_high'
+
+    input:
+    each path(f_ext)
+
+    output:
+    path "${base_name_file}.fasta", emit: out1
+
+
+
+    script:
+    def extension = f_ext.extension.toLowerCase()
+    base_name_file = f_ext.name.replaceFirst(/\.(gz|zip)$/, '').replaceFirst(/\.(fasta|fa|gff3|gff)$/, '') + '_uncompressed'
+    if (extension in ['gz', 'zip']) {
+        """
+        gzip -cd "$f_ext" > "${base_name_file}.fasta"
+        """
+    } else if (extension in ['fasta', 'fa']) {
+        """
+        cp "$f_ext" "${base_name_file}.fasta"
+        """
+    } else {
+        error "Unsupported reference extension: ${f_ext.name}; expected FASTA, optionally gzip or single-member ZIP compressed"
+    }
+}
+
+process uncompress_host_fasta_genome {
+    tag "uncompress_host_genome"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    label 'process_high'
+
+    input:
+    path(f_ext)
+
+    output:
+    path "${base_name_file}.fasta", emit: out1
+
+
+
+
+
+    script:
+    def extension = f_ext.extension.toLowerCase()
+    base_name_file = f_ext.name.replaceFirst(/\.(gz|zip)$/, '').replaceFirst(/\.(fasta|fa|gff3|gff)$/, '') + '_uncompressed'
+    if (extension in ['gz', 'zip']) {
+        """
+        gzip -cd "$f_ext" > "${base_name_file}.fasta"
+        """
+    } else if (extension in ['fasta', 'fa']) {
+        """
+        cp "$f_ext" "${base_name_file}.fasta"
+        """
+    } else {
+        error "Unsupported reference extension: ${f_ext.name}; expected FASTA, optionally gzip or single-member ZIP compressed"
+    }
+}
+
+process uncompress_pathogen_gff {
+    tag "uncompress_pathogen_GFF"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    label 'process_high'
+
+    input:
+    path(f_ext)
+
+    output:
+    path "${base_name_file}.gff3", emit: out1
+
+
+
+
+    script:
+    def extension = f_ext.extension.toLowerCase()
+    base_name_file = f_ext.name.replaceFirst(/\.(gz|zip)$/, '').replaceFirst(/\.(fasta|fa|gff3|gff)$/, '') + '_uncompressed'
+    if (extension in ['gz', 'zip']) {
+        """
+        gzip -cd "$f_ext" > "${base_name_file}.gff3"
+        """
+    } else if (extension in ['gff', 'gff3']) {
+        """
+        cp "$f_ext" "${base_name_file}.gff3"
+        """
+    } else {
+        error "Unsupported reference extension: ${f_ext.name}; expected GFF, optionally gzip or single-member ZIP compressed"
+    }
+}
+
+process uncompress_host_gff {
+    tag "uncompress_host_GFF"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    label 'process_high'
+
+    input:
+    path(f_ext)
+
+    output:
+    path "${base_name_file}.gff3", emit: out1
+
+
+
+
+
+
+
+    script:
+    def extension = f_ext.extension.toLowerCase()
+    base_name_file = f_ext.name.replaceFirst(/\.(gz|zip)$/, '').replaceFirst(/\.(fasta|fa|gff3|gff)$/, '') + '_uncompressed'
+    if (extension in ['gz', 'zip']) {
+        """
+        gzip -cd "$f_ext" > "${base_name_file}.gff3"
+        """
+    } else if (extension in ['gff', 'gff3']) {
+        """
+        cp "$f_ext" "${base_name_file}.gff3"
+        """
+    } else {
+        error "Unsupported reference extension: ${f_ext.name}; expected GFF, optionally gzip or single-member ZIP compressed"
+    }
+}
+
+process uncompress_host_gff_trna {
+    tag "uncompress_host_GFF_trna"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    label 'process_high'
+
+    input:
+    path(f_ext)
+
+    output:
+  path "${base_name_file}.gff3", emit: out1
+
+
+
+
+
+
+    script:
+    def extension = f_ext.extension.toLowerCase()
+    base_name_file = f_ext.name.replaceFirst(/\.(gz|zip)$/, '').replaceFirst(/\.(fasta|fa|gff3|gff)$/, '') + '_uncompressed'
+    if (extension in ['gz', 'zip']) {
+        """
+        gzip -cd "$f_ext" > "${base_name_file}.gff3"
+        """
+    } else if (extension in ['gff', 'gff3']) {
+        """
+        cp "$f_ext" "${base_name_file}.gff3"
+        """
+    } else {
+        error "Unsupported reference extension: ${f_ext.name}; expected GFF, optionally gzip or single-member ZIP compressed"
+    }
+}
+
+process uncompress_host_gff_trna_file {
+    tag "uncompress_host_GFF_trna_file"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    label 'process_high'
+
+    input:
+    path(f_ext)
+
+    output:
+  path "${base_name_file}.gff3", emit: out1
+
+
+
+    script:
+    def extension = f_ext.extension.toLowerCase()
+    base_name_file = f_ext.name.replaceFirst(/\.(gz|zip)$/, '').replaceFirst(/\.(fasta|fa|gff3|gff)$/, '') + '_uncompressed'
+    if (extension in ['gz', 'zip']) {
+        """
+        gzip -cd "$f_ext" > "${base_name_file}.gff3"
+        """
+    } else if (extension in ['gff', 'gff3']) {
+        """
+        cp "$f_ext" "${base_name_file}.gff3"
+        """
+    } else {
+        error "Unsupported reference extension: ${f_ext.name}; expected GFF, optionally gzip or single-member ZIP compressed"
+    }
+}
+
+process combine_pathogen_host_fasta_genome {
+    tag "combine_genome_fa_files"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path host_fa, stageAs: 'host/*'
+    path pathogen_fa, stageAs: 'pathogen/*'
+
+    output:
+    path "host_pathogen.fasta", emit: out1
+
+
+
+    script:
+    """
+    cat $pathogen_fa $host_fa > host_pathogen.fasta
+    """
+}
+
+process combine_host_genome_tRNA_gff_files_htseq {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "comb_host_genome_tRNA_gff"
+
+    label 'process_high'
+
+    input:
+    path host_gff_genome, stageAs: 'host_genome/*'
+    path host_gff_tRNA, stageAs: 'host_trna/*'
+
+    output:
+    path "${outfile_name}", emit: out1
+
+
+    script:
+    outfile_name = host_gff_genome.name.replaceAll(/\.gff3?$/,"_with_tRNA.gff3")
+    """
+    cat $host_gff_genome $host_gff_tRNA > ${outfile_name}
+    """
+}
+
+process replace_gene_feature_gff_host_htseq {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "repl_gene_feature_gff_host"
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    val(features)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_quant_feature.gff3")
+    """
+    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
+    """
+}
+
+process replace_gene_feature_gff_pathogen_htseq {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "repl_gene_feature_gff_pathogen"
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    val(features)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_quant_feature.gff3")
+    """
+    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
+    """
+}
+
+process replace_attribute_pathogen_gff_htseq {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "repl_attribute_pathogen_gff"
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    val(host_attribute)
+    val(pathogen_attribute)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_new_attribute.gff3")
+    """
+    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} $host_attribute $pathogen_attribute
+    """
+}
+
+process combine_pathogen_host_gff_files_htseq {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "comb_pathogen_host_gff_files"
+
+    label 'process_high'
+
+    input:
+    path host_gff, stageAs: 'host/*'
+    path pathogen_gff_genome, stageAs: 'pathogen/*'
+
+    output:
+    path "host_pathogen_htseq.gff", emit: out1
+
+    script:
+    """
+    cat $pathogen_gff_genome $host_gff > host_pathogen_htseq.gff
+    """
+}
+
+process extract_annotations_pathogen_htseq {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "extract_annotations_pathogen"
+
+    label 'process_high'
+
+    input:
+    path gff
+    val(features)
+    val(pathogen_attribute)
+
+    output:
+    path "${outfile_name}*_htseq.tsv", emit: out1
+
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"")
+    """
+    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f $features -a $pathogen_attribute -org pathogen -q_tool htseq -o ${outfile_name}
+    """
+}
+
+process extract_annotations_host_htseq {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "extract_annotations_host"
+
+    label 'process_high'
+
+    input:
+    path gff
+    val(features)
+    val(host_attribute)
+
+    output:
+    path "${outfile_name}*_htseq.tsv", emit: out1
+
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"")
+    """
+    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f $features -a $host_attribute -org host -q_tool htseq -o ${outfile_name}
+    """
+}
+
+process extract_reference_names_host_star {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "extract_ref_names_host_star"
+
+    label 'process_high'
+
+    input:
+    path(host_fa)
+
+    output:
+    path "reference_host_names.txt", emit: out1
+
+
+
+    script:
+    """
+    $workflow.projectDir/bin/extract_reference_names_from_fasta_files.sh reference_host_names.txt $host_fa
+    """
+}
+
+process extract_reference_names_pathogen_star {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "extract_ref_names_pathgn_star"
+
+    label 'process_high'
+
+    input:
+    path(pathogen_fa)
+
+    output:
+    path "reference_pathogen_names.txt", emit: out1
+
+
+
+    script:
+    """
+    $workflow.projectDir/bin/extract_reference_names_from_fasta_files.sh reference_pathogen_names.txt $pathogen_fa
+    """
+}
+
+process replace_attribute_host_genome_gff_star_salmon {
+    tag "repl_attribute_host_genome_gff"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(gff)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_parent_attribute.gff3")
+
+    """
+    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} parent Parent
+    """
+}
+
+process replace_attribute_host_tRNA_gff_star_salmon {
+    tag "repl_attribute_host_tRNA_gff"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    val(host_attribute)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_parent_attribute.gff3")
+    """
+    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} parent $host_attribute
+    """
+}
+
+process combine_host_genome_tRNA_gff_star_salmon {
+    tag "comb_host_genome_tRNA_gff"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path host_gff_genome, stageAs: 'host_genome/*'
+    path host_gff_tRNA, stageAs: 'host_trna/*'
+
+    output:
+    path "${outfile_name}", emit: out1
+
+    script:
+    outfile_name = host_gff_genome.name.replaceAll(/\.gff3?$/,"_with_tRNA_STAR_salmon.gff3")
+    """
+    cat $host_gff_genome $host_gff_tRNA > ${outfile_name}
+    """
+}
+
+process replace_gene_feature_gff_host_salmon {
+    tag "repl_gene_feature_gff_host"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    val(features)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_quant_feature_salmon_alignment.gff3")
+    """
+    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
+    """
+}
+
+process replace_attribute_pathogen_gff_star_salmon {
+    tag "repl_attribute_pathogen_gff"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    val(pathogen_attribute)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_parent_attribute.gff3")
+    """
+    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} parent $pathogen_attribute
+    """
+}
+
+process extract_annotations_pathogen_salmon {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "extract_gff_annots_pathogen"
+
+    label 'process_high'
+
+    input:
+    path gff
+    val(features)
+
+    output:
+    path "${outfile_name}*_salmon.tsv", emit: out1
+
+
+
+
+    script:
+    outfile_name = "pathogen_gff_annotations"
+    """
+    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f $features -a parent -org pathogen -q_tool salmon -o ${outfile_name}
+    """
+}
+
+process extract_annotations_host_salmon {
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+    tag "extract_gff_annots_host"
+
+    label 'process_high'
+
+    input:
+    path gff
+
+    output:
+    path "${outfile_name}*_salmon.tsv", emit: out1
+
+
+
+
+
+
+
+
+
+
+    script:
+    outfile_name = "host_gff_annotations"
+    """
+    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f quant -a parent -org host -q_tool salmon -o ${outfile_name}
+    """
+}
+
+process create_transcriptome_fasta_host {
+    tag "create_transcripts_host"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    path(host_fa)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+
+
+
+
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_transcriptome.fasta")
+    """
+    gffread -w $outfile_name -g $host_fa $gff
+    """
+    }
+
+process create_transcriptome_fasta_host_tRNA {
+    tag "create_transcripts_tRNA_host"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    path(host_fa)
+    val(features)
+    val(attribute)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_transcriptome.fasta")
+    """
+    python $workflow.projectDir/bin/gff_to_fasta_transcriptome.py -fasta $host_fa -gff $gff  -f $features -a $attribute -o $outfile_name
+    """
+}
+
+process combine_host_fasta_transcriptomes {
+    tag "comb_host_fa_tRNA_transcripts"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path host_tr_fa, stageAs: 'host_genome/*'
+    path host_tRNA_tr_fa, stageAs: 'host_trna/*'
+
+    output:
+    path "host_transcriptome.fasta", emit: out1
+
+
+
+
+
+
+                 script:
+    """
+    cat $host_tr_fa $host_tRNA_tr_fa > host_transcriptome.fasta
+    """
+}
+
+process create_transcriptome_fasta_pathogen {
+    tag "create_transcripts_fa_pathogen"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'main'
+    label 'process_high'
+
+    input:
+    path(gff)
+    path(pathogen_fa)
+    val(features)
+    val(attribute)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+
+
+
+
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_transcriptome.fasta")
+    """
+    python $workflow.projectDir/bin/gff_to_fasta_transcriptome.py -fasta $pathogen_fa -gff $gff -f $features -a $attribute  -o $outfile_name
+    """
+}
+
+process combine_pathogen_host_fasta_transcriptome {
+    tag "comb_pathogen_host_transcripts"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path host_tr_fa, stageAs: 'host/*'
+    path pathogen_tr_fa, stageAs: 'pathogen/*'
+
+    output:
+    path "host_pathogen_transcriptome.fasta", emit: out1
+
+
+    script:
+    """
+    cat $pathogen_tr_fa $host_tr_fa > host_pathogen_transcriptome.fasta
+    """
+}
+
+process replace_gene_feature_gff_pathogen_salmon {
+    tag "repl_gene_feature_gff_pathogen"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(gff)
+    val(features)
+
+    output:
+    path "${outfile_name}", emit: out1
+
+    script:
+    outfile_name = gff.name.replaceAll(/\.gff3?$/,"_quant_feature_salmon_alignment.gff3")
+    """
+    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
+    """
+}
+
+process combine_pathogen_host_gff_files_salmon {
+    tag "combine_pathogen_host_gff"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path host_gff, stageAs: 'host/*'
+    path pathogen_gff_genome, stageAs: 'pathogen/*'
+
+    output:
+    path "host_pathogen_star_alignment_mode.gff", emit: out1
+
+    script:
+    """
+    cat $pathogen_gff_genome $host_gff > host_pathogen_star_alignment_mode.gff
+    """
+}
+
+process fastqc {
+    tag "$name"
+    label 'process_medium'
+
+    publishDir "${params.outdir}/fastqc", mode: params.publish_dir_mode
+      //saveAs: { filename -> filename.indexOf(".zip") > 0 ? "zips/$filename" : "$filename"}
+
+
+    input:
+    tuple val(name), path(reads)
+
+    output:
+    path "*_fastqc.{zip,html}", emit: out1
+
+    script:
+    def fastqc_params
+    fastqc_params = params.fastqc_params
+    """
+    fastqc --quiet --threads $task.cpus --noextract $reads $fastqc_params
+    """
+}
+
+process trimming {
+    tag "$name"
+    publishDir "${params.outdir}/trimming_cutadapt", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    tuple val(name), path(reads)
+    val adapter_seq_3
+    val q_value
+
+    output:
+    tuple val(name_sample), path("${name_sample}{_1,_2,}_trimmed.fastq.gz"), emit: out1
+
+    script:
+    name_sample = name.replaceAll(/[:\-]/, '_').replaceFirst(/\.(fastq|fq)(\.gz)?$/, '')
+    if (WorkflowSupport.enabled(params.single_end)) {
+        """
+        cutadapt -j ${task.cpus} -q $q_value -a $adapter_seq_3 -m 1 -o ${name_sample}_trimmed.fastq.gz $reads ${params.cutadapt_params}
+        """
+    } else {
+        """
+        cutadapt -j ${task.cpus} -q $q_value -a ${adapter_seq_3[0]} -A ${adapter_seq_3[1]} -o ${name_sample}_1_trimmed.fastq.gz -p ${name_sample}_2_trimmed.fastq.gz -m 1 ${reads[0]} ${reads[1]} ${params.cutadapt_params}
+        """
+    }
+}
+
+process bbduk {
+    tag "$name"
+    publishDir "${params.outdir}/trimming_bbduk", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    tuple val(name), path(reads)
+    path adapters
+
+    output:
+    tuple val(name_sample), path("${name_sample}{_1,_2,}_trimmed.fastq.gz"), emit: out1
+    path "*.log", emit: out2
+
+    script:
+    def options = "minlen=${params.minlen} qtrim=${params.qtrim} trimq=${params.trimq} ktrim=${params.ktrim} k=${params.k} mink=${params.mink} hdist=${params.hdist} ${params.bbduk_params}"
+    name_sample = name.replaceAll(/[:\-]/, '_').replaceFirst(/\.(fastq|fq)(\.gz)?$/, '')
+    if (WorkflowSupport.enabled(params.single_end)) {
+        """
+        bbduk.sh -Xmx1g in=$reads out=${name_sample}_trimmed.fastq.gz ref=$adapters $options &> ${name_sample}.log
+        """
+    } else {
+        """
+        bbduk.sh -Xmx1g in1=${reads[0]} in2=${reads[1]} out1=${name_sample}_1_trimmed.fastq.gz out2=${name_sample}_2_trimmed.fastq.gz ref=$adapters $options tpe tbo &> ${name_sample}.log
+        """
+    }
+}
+
+process fastqc_after_trimming {
+    tag "$name"
+    publishDir "${params.outdir}/fastqc_after_trimming", mode: params.publish_dir_mode
+      //saveAs: {filename -> filename.indexOf(".zip") > 0 ? "zips/$filename" : "$filename"}
+
+
+    label 'process_medium'
+
+    input:
+    tuple val(name),path(reads)
+
+    output:
+    path "*_trimmed_fastqc.{zip,html}", emit: out1
+
+    script:
+    def sample_name
+    def fastqc_params
+    sample_name = name.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
+    fastqc_params = params.fastqc_params
+    """
+    fastqc --threads ${task.cpus} --quiet --noextract $reads $fastqc_params
+    """
+}
+
+process count_total_reads {
+   tag "count_total_reads"
+   publishDir "${params.outdir}/mapping_statistics", mode: params.publish_dir_mode
+
+
+   label 'process_high'
+
+   input:
+   path(fastq)
+   output:
+    path "total_raw_reads_fastq.tsv", emit: out1
+
+   script:
+   """
+   $workflow.projectDir/bin/count_total_reads.sh $fastq >> total_raw_reads_fastq.tsv
+   """
+    }
+
+process count_total_read_pairs {
+    tag "count_total_reads"
+    publishDir "${params.outdir}/mapping_statistics", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(tsv)
+    output:
+    path "total_raw_read_pairs_fastq.tsv", emit: out1
+
+
+
+
+    script:
+    """
+    $workflow.projectDir/bin/collect_total_raw_read_pairs.py -i $tsv
+    """
+}
+
+process create_decoy_transcriptome_file {
+    tag "create_decoy_transcripts_file"
+    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(host_fa)
+            path(host_pathogen_genome_fasta)
+    path(host_pathogen_transcriptome_fasta)
+
+    output:
+    path "gentrome.fasta", emit: out1
+    path "decoys.txt", emit: out2
+
+    script:
+"""
+    grep ">" ${host_fa} | cut -d " " -f 1 > decoys.txt
+    sed -i -e 's/>//g' decoys.txt
+    cat ${host_pathogen_transcriptome_fasta} ${host_fa} > gentrome.fasta
+    """
+}
+
+process salmon_index {
+    tag "salmon_index"
+
+
+            label 'process_high'
+
+    input:
+    path(gentrome)
+    path(decoys)
+    val(kmer_length)
+
+    output:
+    path "transcripts_index", emit: out1
+
+    script:
+    def salmon_sa_params_index
+    def keepDuplicates
+    salmon_sa_params_index = params.salmon_sa_params_index
+    keepDuplicates = WorkflowSupport.enabled(params.keepDuplicates) ? "--keepDuplicates" : ''
+    """
+    salmon index -t $gentrome -i transcripts_index --decoys $decoys -k $kmer_length -p ${task.cpus} $keepDuplicates $salmon_sa_params_index
+    """
+}
+
+process salmon_quantification {
+
+    tag "${sample}"
+
+            label 'process_high'
+
+    input:
+    path(index)
+    tuple val(sample), path(reads)
+    val(libtype)
+
+    output:
+    tuple val(sample_name), path("${sample_name}"), emit: out1
+
+    path("${sample_name}"), emit: out2
+
+
+
+    script:
+    def UnmappedNames
+    def softclip
+    def incompatPrior
+    def dumpEq
+    def salmon_sa_params_mapping
+    def writeMappings
+    UnmappedNames = WorkflowSupport.enabled(params.writeUnmappedNames) ? "--writeUnmappedNames" : ''
+    softclip = WorkflowSupport.enabled(params.softclipOverhangs) ? "--softclipOverhangs" : ''
+    incompatPrior = params.incompatPrior
+    dumpEq = WorkflowSupport.enabled(params.dumpEq) ? "--dumpEq" : ''
+    salmon_sa_params_mapping = params.salmon_sa_params_mapping
+    if (WorkflowSupport.enabled(params.single_end)){
+        sample_name = sample.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
+    writeMappings = WorkflowSupport.enabled(params.writeMappings) ? "--writeMappings=$sample_name/mapping.sam" : ''
+    """
+    salmon quant -p ${task.cpus} -i $index -l $libtype -r $reads $softclip --incompatPrior $incompatPrior $UnmappedNames --validateMappings $dumpEq $writeMappings -o $sample_name $salmon_sa_params_mapping
+    """
+    } else{
+    sample_name = sample.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
+    writeMappings = WorkflowSupport.enabled(params.writeMappings) ? "--writeMappings=$sample_name/mapping.sam" : ''
+    """
+    salmon quant -p ${task.cpus} -i $index -l $libtype -1 ${reads[0]} -2 ${reads[1]} $softclip --incompatPrior $incompatPrior $UnmappedNames --validateMappings $dumpEq $writeMappings -o $sample_name $salmon_sa_params_mapping
+         """
+    }
+}
+
+process split_table_salmon_each {
+            publishDir "${params.outdir}/salmon/${sample_name}", mode: params.publish_dir_mode
+
+            tag "split_quantification ${sample_name}"
+
+            label 'process_high'
+
+            input:
+            tuple val(sample_name), path ("salmon/*")
+            path transcriptome_pathogen, stageAs: 'pathogen/*'
+            path transcriptome_host, stageAs: 'host/*'
+
+            output:
+    tuple val(sample_name), path("host_quant.sf"), emit: out1
+    tuple val(sample_name), path("pathogen_quant.sf"), emit: out2
+
+            script:
+            """
+            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host  salmon/*/quant.sf "quant.sf"
+            """
+        }
+
+process extract_ambig_uniq_transcripts_genes {
+    publishDir "${params.outdir}/salmon/${sample_name}/aux_info", mode: params.publish_dir_mode
+
+    tag "extract_ambig_uniq_transcripts_genes ${sample_name}"
+
+    label 'process_high'
+
+    input:
+    tuple val(sample_name), path("salmon/*")
+    path (annotations)
+
+
+    output:
+    path "${sample_name}_host_quant_ambig_uniq.sf", emit: out1
+    path "${sample_name}_pathogen_quant_ambig_uniq.sf", emit: out2
+    path "${sample_name}_host_quant_ambig_uniq_gene_level.sf", emit: out3
+    tuple val(sample_name), path("${sample_name}_host_quant_ambig_uniq.sf"), emit: out4
+    tuple val(sample_name), path("${sample_name}_pathogen_quant_ambig_uniq.sf"), emit: out5
+
+    script:
+    """
+    $workflow.projectDir/bin/salmon_extract_ambig_uniq_transcripts_genes.R salmon/*/quant.sf salmon/*/aux_info/ambig_info.tsv $sample_name $annotations
+    """
+}
+
+process host_comb_ambig_uniq {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+
+    tag "host_comb_ambig_uniq"
+
+    label 'process_high'
+
+    input:
+    path("salmon/*")
+
+    output:
+    path "host_quant_combined_ambig_uniq.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/salmon_host_comb_ambig_uniq.R salmon/*/aux_info/*_host_quant_ambig_uniq.sf
+    """
+}
+
+process pathogen_comb_ambig_uniq {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+
+    tag "pathogen_comb_ambig_uniq"
+
+    label 'process_high'
+
+    input:
+    path("salmon/*")
+
+    output:
+    path "pathogen_quant_combined_ambig_uniq.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/salmon_pathogen_comb_ambig_uniq.R salmon/*/aux_info/*_pathogen_quant_ambig_uniq.sf
+    """
+}
+
+process combine_quantification_tables_salmon {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+
+    tag "combine_quantification_salmon"
+    label 'process_high'
+
+    input:
+    path input_quantification
+    val gene_attribute
+
+    output:
+    path "combined_quant.tsv", emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a $gene_attribute -org both
+    """
+}
+
+process split_quantification_tables_salmon {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+            tag "split_quant_table_salmon"
+
+            label 'process_high'
+
+            input:
+            path quant_table
+            path transcriptome_pathogen, stageAs: 'pathogen/*'
+            path transcriptome_host, stageAs: 'host/*'
+
+            output:
+    path 'host_quant_salmon.tsv', emit: out1
+    path 'pathogen_quant_salmon.tsv', emit: out2
+
+
+
+
+
+
+    env 'pathonen_tab', emit: out3
+    env 'host_tab', emit: out4
+
+            script:
+            """
+            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host $quant_table "quant_salmon.tsv"
+            pathonen_tab=\$(if [ \$(cat pathogen_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
+            host_tab=\$(if [ \$(cat host_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
+            """
+        }
+
+process combine_annotations_quant_pathogen {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+
+    tag "comb_annots_quant_pathgn_salmon"
+
+           label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+    val attribute
+
+    output:
+    path "pathogen_combined_quant_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org pathogen
+    """
+}
+
+process combine_annotations_quant_host_salmon {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+
+    tag "comb_annots_quant_host_salmon"
+
+           label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+    val attribute
+
+    output:
+    path "host_combined_quant_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org host
+    """
+}
+
+process tximport_host {
+    publishDir "${params.outdir}/salmon/${sample_name}", mode: params.publish_dir_mode
+
+    tag "tximport_host"
+
+           label 'process_high'
+
+    input:
+    tuple val(sample_name), path("salmon/${sample_name}/*")
+    path (annotations)
+
+    output:
+    path "${sample_name}_host_quant_gene_level.sf", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/tximport.R salmon $annotations $sample_name
+    """
+}
+
+process combine_host_quant_gene_level_salmon {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+
+    tag "comb_host_quant_genes_salmon"
+
+    label 'process_high'
+
+    input:
+    path input_quantification
+
+    output:
+    path "host_combined_gene_level.tsv", emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a gene_id -org host_gene_level
+    """
+}
+
+process combine_annotations_quant_gene_level_salmon {
+    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
+
+    tag "comb_annots_gene_host_salmon"
+
+    label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+
+    output:
+    path "host_combined_quant_gene_level_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_annotations_salmon_gene_level.py -q $quantification_table -annotations $annotation_table -a gene_id -org host
+    """
+}
+
+process scatter_plot_pathogen_salmon {
+    publishDir "${params.outdir}/mapping_statistics/salmon/scatter_plots", mode: params.publish_dir_mode
+
+    tag "scatter_plot_salmon_pathogen"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    val replicates
+    val pathogen_table_non_empty
+
+    output:
+    path ('*.pdf'), emit: out1
+
+    when:
+    replicates.toBoolean() && pathogen_table_non_empty.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org pathogen
+    """
+}
+
+process scatter_plot_host_salmon {
+    publishDir "${params.outdir}/mapping_statistics/salmon/scatter_plots", mode: params.publish_dir_mode
+
+    tag "scatter_plot_salmon_host"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    val replicates
+    val host_table_non_empty
+
+    output:
+    path ('*.pdf'), emit: out1
+
+    when:
+    replicates.toBoolean() && host_table_non_empty.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org host
+    """
+}
+
+process extract_processed_reads {
+    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
+
+    tag "extract_processed_reads"
+
+    label 'process_high'
+
+    input:
+    tuple val(sample_name), path ("salmon/*")
+
+    output:
+    path "${sample_name}.txt", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/extract_processed_reads.sh salmon/*/aux_info/meta_info.json $sample_name salmon
+    """
+}
+
+process collect_processed_reads {
+    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
+
+    tag "collect_processed_reads"
+
+    label 'process_high'
+
+    input:
+    path process_reads
+
+    output:
+    path "processed_reads_salmon.tsv", emit: out1
+
+    script:
+    """
+    cat $process_reads > processed_reads_salmon.tsv
+    """
+}
+
+process salmon_quantification_stats {
+    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
+
+    tag "quantification_stats_salmon"
+
+    label 'process_high'
+
+    input:
+    path quant_table_host
+    path quant_table_pathogen
+    val attribute
+    path total_processed_reads
+    path total_raw_reads
+
+    output:
+    path ('salmon_host_pathogen_total_reads.tsv'), emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/mapping_stats.py -q_p $quant_table_pathogen -q_h $quant_table_host -total_processed $total_processed_reads -total_raw ${total_raw_reads ?: '.'} -a $attribute -t salmon -o salmon_host_pathogen_total_reads.tsv
+    """
+}
+
+process plot_salmon_mapping_stats_host_pathogen {
+    tag "plot_mapping_statistics"
+    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(stats)
+
+    output:
+    path "*.tsv", emit: out1
+    path "*.pdf", emit: out2
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_mapping_statistics_salmon.py -i $stats
+    """
+}
+
+process RNA_class_statistics_salmon_pathogen {
+    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen", mode: params.publish_dir_mode
+    tag "rna_class_stats_pathgn_salmon"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    path gene_annotations
+
+    output:
+    path "pathogen_RNA_classes_percentage_*.tsv", emit: out1
+
+    path "pathogen_RNA_classes_sum_counts_*.tsv", emit: out2
+    stdout, emit: out3
+
+
+    script:
+"""
+    python ${workflow.projectDir}/bin/RNA_class_content.py -q ${quant_table} -a ${attribute} -annotations ${gene_annotations} -q_tool salmon -org pathogen 2>&1
+    """
+}
+
+process RNA_class_statistics_salmon_host {
+    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host", mode: params.publish_dir_mode
+    tag "rna_class_stats_host_salmon"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    path gene_annotations
+    path rna_classes_to_replace
+
+    output:
+    path "host_RNA_classes_percentage_*.tsv", emit: out1
+
+    path "host_RNA_classes_sum_counts_*.tsv", emit: out2
+    path "host_gene_types_groups_*", emit: out3
+    stdout, emit: out4
+
+
+    script:
+"""
+    python ${workflow.projectDir}/bin/RNA_class_content.py -q ${quant_table} -a ${attribute} -annotations ${gene_annotations} -rna ${rna_classes_to_replace} -q_tool salmon -org host 2>&1
+    """
+}
+
+process plot_RNA_class_salmon_pathogen_each {
+    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen", mode: params.publish_dir_mode
+
+    tag "plot_RNA_stats_pathogen_salmon"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "*.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
+    """
+}
+
+process plot_RNA_class_salmon_pathogen_combined {
+    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen", mode: params.publish_dir_mode
+
+    tag "plot_RNA_stats_comb_pathogen"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "RNA_class_stats_combined_pathogen.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org pathogen
+    """
+}
+
+process plot_RNA_class_salmon_host_each {
+    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host", mode: params.publish_dir_mode
+
+    tag "plot_RNA_stats_host_salmon"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "*.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
+    """
+}
+
+process plot_RNA_class_salmon_host_combined {
+    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host", mode: params.publish_dir_mode
+
+    tag "plot_RNA_stats_comb_host"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "RNA_class_stats_combined_host.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org host
+    """
+}
+
+process STARindex_salmon_alignment {
+    publishDir "${params.outdir}/STAR_for_salmon", mode: params.publish_dir_mode
+
+    tag "STAR_index"
+
+             label 'process_high'
+
+    input:
+    path(fasta)
+    path(gff)
+
+    output:
+    path "index/*", emit: out1
+
+    script:
+    def sjdbOverhang
+    def star_salmon_index_params
+    sjdbOverhang = params.sjdbOverhang
+    star_salmon_index_params = params.star_salmon_index_params
+    """
+    mkdir index
+    STAR --runThreadN ${task.cpus} --runMode genomeGenerate --genomeDir index/ --genomeFastaFiles $fasta --sjdbGTFfile $gff --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --sjdbOverhang $sjdbOverhang $star_salmon_index_params
+    """
+}
+
+process ALIGNMENTstar_for_salmon {
+    tag "$sample_name"
+    publishDir "${params.outdir}/STAR_for_salmon", mode: params.publish_dir_mode
+
+
+    label 'process_medium'
+
+    input:
+    tuple val(sample_name),path(reads)
+    path(gff)
+    path(index)
+
+    output:
+    path "${sample_name}/*", emit: out1
+    tuple val(sample_name), path("${sample_name}/${sample_name}Aligned.toTranscriptome.out.bam"), emit: out2
+
+    tuple val(sample_name), path("${sample_name}/${sample_name}Log.final.out"), emit: out3
+
+    script:
+    def outSAMunmapped
+    def outSAMattributes
+    def quantTranscriptomeBan
+    def outFilterMultimapNmax
+    def outFilterType
+    def alignSJoverhangMin
+    def alignSJDBoverhangMin
+    def outFilterMismatchNmax
+    def outFilterMismatchNoverReadLmax
+    def alignIntronMin
+    def alignIntronMax
+    def alignMatesGapMax
+    def limitBAMsortRAM
+    def readFilesCommand
+    def winAnchorMultimapNmax
+    def star_salmon_alignment_params
+    outSAMunmapped = params.outSAMunmapped
+    outSAMattributes = params.outSAMattributes
+    quantTranscriptomeBan = params.quantTranscriptomeBan
+    outFilterMultimapNmax = params.outFilterMultimapNmax
+    outFilterType = params.outFilterType
+    alignSJoverhangMin = params.alignSJoverhangMin
+    alignSJDBoverhangMin = params.alignSJDBoverhangMin
+    outFilterMismatchNmax = params.outFilterMismatchNmax
+    outFilterMismatchNoverReadLmax = params.outFilterMismatchNoverReadLmax
+    alignIntronMin = params.alignIntronMin
+    alignIntronMax = params.alignIntronMax
+    alignMatesGapMax = params.alignMatesGapMax
+    limitBAMsortRAM = params.limitBAMsortRAM
+    readFilesCommand = reads[0].toString().endsWith('.gz') ? "--readFilesCommand zcat" : ''
+    winAnchorMultimapNmax = params.winAnchorMultimapNmax
+    star_salmon_alignment_params = params.star_salmon_alignment_params
+
+    if (WorkflowSupport.enabled(params.single_end)){
+        """
+        mkdir $sample_name
+        STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn $reads --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeBan $quantTranscriptomeBan --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
+        """
+    } else {
+        """
+        mkdir $sample_name
+        STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn ${reads[0]} ${reads[1]} --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeBan $quantTranscriptomeBan --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
+        """
+    }
+}
+
+process salmon_quantification_alignment_based_mode {
+
+    tag "${sample}"
+
+    label 'process_high'
+
+    input:
+    path(transcriptome)
+    tuple val(sample), path(bam_file)
+    val(libtype)
+
+    output:
+    tuple val(sample_name), path("${sample_name}"), emit: out1
+
+    path("${sample_name}"), emit: out2
+
+
+
+    script:
+    def incompatPrior
+    def salmon_alignment_based_params
+    incompatPrior = params.incompatPrior
+    salmon_alignment_based_params = params.salmon_alignment_based_params
+    sample_name = sample.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
+    """
+    salmon quant -p ${task.cpus} -t $transcriptome -l $libtype -a $bam_file --incompatPrior $incompatPrior -o $sample_name $salmon_alignment_based_params
+    """
+}
+
+process split_table_salmon_each_salmon_alignment_mode {
+    publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}", mode: params.publish_dir_mode
+
+    tag "split_quant_tbl_for_sal_modes"
+
+    label 'process_high'
+
+    input:
+    tuple val(sample_name), path ("salmon/*")
+    path transcriptome_pathogen, stageAs: 'pathogen/*'
+    path transcriptome_host, stageAs: 'host/*'
+
+    output:
+    tuple val(sample_name), path("host_quant.sf"), emit: out1
+    tuple val(sample_name), path("pathogen_quant.sf"), emit: out2
+
+            script:
+            """
+            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host salmon/*/quant.sf "quant.sf"
+            """
+}
+
+process extract_ambig_uniq_transcripts_genes_alignment_based {
+            publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}/aux_info", mode: params.publish_dir_mode
+
+            tag "extract_ambig_uniq_transcripts_genes_AB ${sample_name}"
+
+            label 'process_high'
+
+            input:
+            tuple val(sample_name), path("salmon/*")
+            path (annotations)
+
+
+            output:
+    path "${sample_name}_host_quant_ambig_uniq.sf", emit: out1
+    path "${sample_name}_pathogen_quant_ambig_uniq.sf", emit: out2
+    path "${sample_name}_host_quant_ambig_uniq_gene_level.sf", emit: out3
+    tuple val(sample_name), path("${sample_name}_host_quant_ambig_uniq.sf"), emit: out4
+    tuple val(sample_name), path("${sample_name}_pathogen_quant_ambig_uniq.sf"), emit: out5
+
+            script:
+            """
+            $workflow.projectDir/bin/salmon_extract_ambig_uniq_transcripts_genes.R salmon/*/quant.sf salmon/*/aux_info/ambig_info.tsv $sample_name $annotations
+            """
+        }
+
+process host_comb_ambig_uniq_alignment_based {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+
+    tag "host_comb_ambig_uniq_AB"
+
+    label 'process_high'
+
+    input:
+    path("salmon/*")
+
+    output:
+    path "host_quant_combined_ambig_uniq.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/salmon_host_comb_ambig_uniq.R salmon/*/aux_info/*_host_quant_ambig_uniq.sf
+    """
+}
+
+process pathogen_comb_ambig_uniq_alignment_based {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+
+    tag "pathogen_comb_ambig_uniq_AB"
+
+    label 'process_high'
+
+    input:
+    path("salmon/*")
+
+    output:
+    path "pathogen_quant_combined_ambig_uniq.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/salmon_pathogen_comb_ambig_uniq.R salmon/*/aux_info/*_pathogen_quant_ambig_uniq.sf
+    """
+}
+
+process tximport_host_salmon_alignment {
+    publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}", mode: params.publish_dir_mode
+
+    tag "tximport_host"
+
+           label 'process_high'
+
+    input:
+    tuple val(sample_name), path("salmon/${sample_name}/*")
+    path (annotations)
+
+    output:
+    path "${sample_name}_host_quant_gene_level.sf", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/tximport.R salmon $annotations $sample_name
+    """
+}
+
+process combine_host_quant_gene_level_salmon_alignment {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+
+    tag "comb_host_quant_genes_sal_alig"
+
+    label 'process_high'
+
+    input:
+    path input_quantification
+
+    output:
+    path "host_combined_gene_level.tsv", emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a gene_id -org host_gene_level
+    """
+}
+
+process combine_quantification_tables_salmon_alignment_mode {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+
+    tag "combine_quantification_salmon"
+
+    label 'process_high'
+
+    input:
+    path input_quantification
+    val gene_attribute
+
+    output:
+    path "combined_quant.tsv", emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a $gene_attribute -org both
+    """
+}
+
+process split_quantification_tables_salmon_salmon_alignment_mode {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+    tag "split_quantification"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    path transcriptome_pathogen, stageAs: 'pathogen/*'
+    path transcriptome_host, stageAs: 'host/*'
+
+    output:
+    path 'host_quant_salmon.tsv', emit: out1
+    path 'pathogen_quant_salmon.tsv', emit: out2
+
+
+
+
+
+
+    env 'pathonen_tab', emit: out3
+    env 'host_tab', emit: out4
+
+            script:
+            """
+            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host $quant_table "quant_salmon.tsv"
+            pathonen_tab=\$(if [ \$(cat pathogen_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
+            host_tab=\$(if [ \$(cat host_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
+            """
+}
+
+process combine_annotations_quant_pathogen_salmon_alignment_mode {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+
+    tag "comb_annots_quant_pathgn_salmn"
+
+    label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+    val attribute
+
+    output:
+    path "pathogen_combined_quant_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org pathogen
+    """
+}
+
+process combine_annotations_quant_host_salmon_alignment_mode {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+
+    tag "comb_annots_quant_host_salmn"
+
+    label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+    val attribute
+
+    output:
+    path "host_combined_quant_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org host
+    """
+}
+
+process combine_annotations_quant_gene_level_salmon_alignment_mode {
+    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
+
+    tag "comb_annots_gene_host_salmn"
+
+    label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+
+    output:
+    path "host_combined_quant_gene_level_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_annotations_salmon_gene_level.py -q $quantification_table -annotations $annotation_table -a gene_id -org host
+    """
+}
+
+process extract_processed_reads_STAR_for_salmon {
+    publishDir "${params.outdir}/mapping_statistics/STAR_for_salmon/processed_reads", mode: params.publish_dir_mode
+
+    tag "extract_processed_reads_STAR"
+
+    label 'process_high'
+
+    input:
+    tuple val(sample_name), path (Log_final_out)
+
+    output:
+    path "${sample_name}.txt", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/extract_processed_reads.sh $Log_final_out $sample_name star
+    """
+}
+
+process collect_processed_reads_STAR_for_salmon {
+    publishDir "${params.outdir}/mapping_statistics/STAR_for_salmon", mode: params.publish_dir_mode
+
+    tag "collect_processed_reads_STAR"
+
+    label 'process_high'
+
+    input:
+    path process_reads
+
+    output:
+    path "processed_reads_star.tsv", emit: out1
+
+    script:
+    """
+    cat $process_reads > processed_reads_star.tsv
+    """
+}
+
+process scatter_plot_pathogen_salmon_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/scatter_plots", mode: params.publish_dir_mode
+
+    tag "scatter_plots_salmon_pathogen"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    val replicates
+    val pathogen_table_non_empty
+
+    output:
+    path ('*.pdf'), emit: out1
+
+    when:
+    replicates.toBoolean() && pathogen_table_non_empty.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org pathogen
+    """
+}
+
+process scatter_plot_host_salmon_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/scatter_plots", mode: params.publish_dir_mode
+
+    tag "scatter_plots_salmon_host"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    val replicates
+    val host_table_non_empty
+
+    output:
+    path ('*.pdf'), emit: out1
+
+    when:
+    replicates.toBoolean() && host_table_non_empty.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org host
+    """
+}
+
+process extract_processed_reads_salmon_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
+
+    tag "extract_processed_reads"
+
+    label 'process_high'
+
+    input:
+    tuple val(sample_name), path ("salmon_alignment_mode/*")
+
+    output:
+    path "${sample_name}.txt", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/extract_processed_reads.sh salmon_alignment_mode/*/aux_info/meta_info.json $sample_name salmon_alignment
+    """
+}
+
+process collect_processed_reads_salmon_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
+
+    tag "collect_processed_reads"
+
+    label 'process_high'
+
+    input:
+    path process_reads
+
+    output:
+    path "processed_reads_salmon_alignment.tsv", emit: out1
+    script:
+    """
+    cat $process_reads > processed_reads_salmon_alignment.tsv
+    """
+}
+
+process salmon_quantification_stats_salmon_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
+
+    tag "quantification_stats_salmon"
+
+    label 'process_high'
+
+    input:
+    path quant_table_host
+    path quant_table_pathogen
+    val attribute
+    path total_processed_reads
+    path total_processed_reads_star
+    path total_raw_reads
+
+    output:
+    path ('salmon_alignment_host_pathogen_total_reads.tsv'), emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/mapping_stats.py -q_p $quant_table_pathogen -q_h $quant_table_host -total_processed $total_processed_reads -total_raw ${total_raw_reads ?: '.'} -a $attribute --star_processed $total_processed_reads_star -t salmon_alignment -o salmon_alignment_host_pathogen_total_reads.tsv
+    """
+}
+
+process plot_salmon_mapping_stats_host_pathogen_salmon_alignment_based {
+    tag "plot_mapping_statistics"
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(stats)
+
+    output:
+    path "*.tsv", emit: out1
+    path "*.pdf", emit: out2
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_mapping_statistics_salmon_alignment.py -i $stats
+    """
+}
+
+process RNA_class_statistics_salmon_pathogen_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen", mode: params.publish_dir_mode
+    tag "rna_class_stats_pathogen"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    path gene_annotations
+
+    output:
+    path "pathogen_RNA_classes_percentage_*.tsv", emit: out1
+
+    path "pathogen_RNA_classes_sum_counts_*.tsv", emit: out2
+    stdout, emit: out3
+
+
+    script:
+"""
+    python ${workflow.projectDir}/bin/RNA_class_content.py -q ${quant_table} -a ${attribute} -annotations ${gene_annotations} -q_tool salmon -org pathogen 2>&1
+    """
+}
+
+process RNA_class_statistics_salmon_host_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host", mode: params.publish_dir_mode
+    tag "rna_class_stats_host"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    path gene_annotations
+    path rna_classes_to_replace
+
+    output:
+    path "host_RNA_classes_percentage_*.tsv", emit: out1
+
+    path "host_RNA_classes_sum_counts_*.tsv", emit: out2
+    path "host_gene_types_groups_*", emit: out3
+    stdout, emit: out4
+
+
+    script:
+"""
+    python ${workflow.projectDir}/bin/RNA_class_content.py -q ${quant_table} -a ${attribute} -annotations ${gene_annotations} -rna ${rna_classes_to_replace} -q_tool salmon -org host 2>&1
+    """
+}
+
+process plot_RNA_class_salmon_pathogen_each_alignment_based{
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen", mode: params.publish_dir_mode
+
+    tag "plot_rna_class_stats_path_sal"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "*.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
+    """
+}
+
+process plot_RNA_class_salmon_host_each_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host", mode: params.publish_dir_mode
+
+    tag "plot_rna_class_stats_host_sal"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "*.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
+    """
+}
+
+process plot_RNA_class_salmon_pathogen_combined_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen", mode: params.publish_dir_mode
+
+    tag "plot_rna_class_stats_path_all"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "RNA_class_stats_combined_pathogen.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org pathogen
+    """
+}
+
+process plot_RNA_class_salmon_host_combined_alignment_based {
+    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host", mode: params.publish_dir_mode
+
+    tag "plot_rna_class_stats_host_all"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "RNA_class_stats_combined_host.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org host
+    """
+}
+
+process STARindex {
+      publishDir "${params.outdir}/STAR", mode: params.publish_dir_mode
+
+    tag "build_star_index"
+
+
+    label 'process_high'
+
+    input:
+    path(fasta)
+    path(gff)
+
+    output:
+    path "index/*", emit: out1
+
+    script:
+    def sjdbOverhang
+    def star_index_params
+    sjdbOverhang = params.sjdbOverhang
+    star_index_params = params.star_index_params
+    """
+    mkdir index
+    STAR --runThreadN ${task.cpus} --runMode genomeGenerate --genomeDir index/ --genomeFastaFiles $fasta --sjdbGTFfile $gff --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --sjdbOverhang $sjdbOverhang $star_index_params
+    """
+}
+
+process ALIGNMENTstar {
+    tag "${sample_name}"
+      publishDir "${params.outdir}/STAR", mode: params.publish_dir_mode
+
+
+      label 'process_high'
+
+    input:
+    tuple val(sample_name),path(reads)
+    path(gff)
+    path(index)
+
+    output:
+    tuple val(sample_name), path("${sample_name}/${sample_name}Aligned*.out.bam"), emit: out1
+
+
+    path "${sample_name}/*", emit: out2
+    tuple val(sample_name), path("${sample_name}/${sample_name}Log.final.out"), emit: out3
+
+    script:
+    def outSAMunmapped
+    def outSAMattributes
+    def outFilterMultimapNmax
+    def outFilterType
+    def alignSJoverhangMin
+    def alignSJDBoverhangMin
+    def outFilterMismatchNmax
+    def outFilterMismatchNoverReadLmax
+    def alignIntronMin
+    def alignIntronMax
+    def alignMatesGapMax
+    def outWigType
+    def outWigStrand
+    def limitBAMsortRAM
+    def readFilesCommand
+    def winAnchorMultimapNmax
+    def star_alignment_params
+    outSAMunmapped = params.outSAMunmapped
+    outSAMattributes = params.outSAMattributes
+    outFilterMultimapNmax = params.outFilterMultimapNmax
+    outFilterType = params.outFilterType
+    alignSJoverhangMin = params.alignSJoverhangMin
+    alignSJDBoverhangMin = params.alignSJDBoverhangMin
+    outFilterMismatchNmax = params.outFilterMismatchNmax
+    outFilterMismatchNoverReadLmax = params.outFilterMismatchNoverReadLmax
+    alignIntronMin = params.alignIntronMin
+    alignIntronMax = params.alignIntronMax
+    alignMatesGapMax = params.alignMatesGapMax
+    outWigType = params.outWigType
+    outWigStrand = params.outWigStrand
+    limitBAMsortRAM = params.limitBAMsortRAM
+    readFilesCommand = reads[0].toString().endsWith('.gz') ? "--readFilesCommand zcat" : ''
+    winAnchorMultimapNmax = params.winAnchorMultimapNmax
+    star_alignment_params = params.star_alignment_params
+
+    if (WorkflowSupport.enabled(params.single_end)){
+    """
+        mkdir $sample_name
+        STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn $reads --outSAMtype BAM SortedByCoordinate --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outWigType $outWigType --outWigStrand $outWigStrand --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_alignment_params
+    """
+    } else {
+    """
+    mkdir $sample_name
+    STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn ${reads[0]} ${reads[1]} --outSAMtype BAM SortedByCoordinate --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outWigType $outWigType --outWigStrand $outWigStrand --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_alignment_params
+    """
+    }
+}
+
+process remove_crossmapped_reads {
+    tag "$sample_name"
+    publishDir "${params.outdir}/STAR/multimapped_reads", mode: params.publish_dir_mode
+
+
+                    label 'process_high'
+
+    input:
+    tuple val(sample_name), path(alignment)
+    path(host_reference)
+    path(pathogen_reference)
+
+
+    output:
+    tuple val(sample_name), path("${bam_file_without_crossmapped}"), emit: out1
+    path "${cross_mapped_reads}", emit: out2
+
+    script:
+    bam_file_without_crossmapped = sample_name + "_no_crossmapped.bam"
+    cross_mapped_reads = sample_name + "_cross_mapped_reads.txt"
+
+    if (WorkflowSupport.enabled(params.single_end)){
+        """
+        $workflow.projectDir/bin/remove_crossmapped_reads_BAM.sh $alignment $workflow.projectDir/bin $host_reference $pathogen_reference $cross_mapped_reads $bam_file_without_crossmapped
+        """
+    } else {
+        """
+        $workflow.projectDir/bin/remove_crossmapped_read_pairs_BAM.sh $alignment $workflow.projectDir/bin $host_reference $pathogen_reference $cross_mapped_reads $bam_file_without_crossmapped
+        """
+    }
+}
+
+process extract_processed_reads_STAR {
+    publishDir "${params.outdir}/mapping_statistics/STAR/processed_reads", mode: params.publish_dir_mode
+
+    tag "extract_processed_reads_STAR"
+
+               label 'process_high'
+
+    input:
+    tuple val(sample_name), path (Log_final_out)
+
+    output:
+    path "${sample_name}.txt", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/extract_processed_reads.sh $Log_final_out $sample_name star
+    """
+}
+
+process collect_processed_reads_STAR {
+    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
+
+    tag "collect_processed_reads_STAR"
+
+    label 'process_high'
+
+    input:
+    path process_reads
+
+    output:
+    path "processed_reads_star.tsv", emit: out1
+
+
+    script:
+    """
+    cat $process_reads > processed_reads_star.tsv
+    """
+}
+
+process unique_mapping_stats_STAR {
+    tag "$sample_name"
+    publishDir "${params.outdir}/mapping_statistics/STAR/uniquely_mapped", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    tuple val(sample_name), path(alignment)
+    path(host_reference_names)
+    path(pathogen_reference_names)
+
+    output:
+    path("${name}"), emit: out1
+
+    script:
+name = sample_name + '_uniquely_mapped.txt'
+    if (WorkflowSupport.enabled(params.single_end)){
+    """
+    ${workflow.projectDir}/bin/count_uniquely_mapped_reads.sh ${alignment} ${host_reference_names} ${pathogen_reference_names} ${sample_name} ${name}
+    """
+    } else {
+    """
+    ${workflow.projectDir}/bin/count_uniquely_mapped_read_pairs.sh ${alignment} ${host_reference_names} ${pathogen_reference_names} ${sample_name} ${name}
+    """
+    }
+}
+
+process collect_stats_STAR_uniquely_mapped {
+    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
+
+    tag "collect_uniq_mapped_reads_STAR"
+
+    label 'process_high'
+
+    input:
+    path stats
+
+    output:
+    path "uniquely_mapped_reads_star.tsv", emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/combine_tables.py -i $stats -o uniquely_mapped_reads_star.tsv -s uniquely_mapped_reads
+    """
+}
+
+process count_crossmapped_reads {
+    tag "count_crossmapped_reads"
+    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(cross_mapped_reads)
+
+    output:
+    path "cross_mapped_reads_sum.txt", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/count_cross_mapped_reads.sh $cross_mapped_reads
+    """
+}
+
+process multi_mapping_stats {
+    tag "$sample_name"
+    publishDir "${params.outdir}/mapping_statistics/STAR/multi_mapped", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    tuple val(sample_name),path(alignment)
+    path(host_reference_names)
+    path(pathogen_reference_names)
+
+    output:
+    path("${name}"), emit: out1
+
+    script:
+name = sample_name + '_multi_mapped.txt'
+    if (WorkflowSupport.enabled(params.single_end)){
+    """
+    ${workflow.projectDir}/bin/count_multi_mapped_reads.sh ${alignment} ${host_reference_names} ${pathogen_reference_names} ${sample_name} ${name}
+    """
+    } else {
+    """
+    ${workflow.projectDir}/bin/count_multi_mapped_read_pairs.sh ${alignment} ${host_reference_names} ${pathogen_reference_names} ${sample_name} ${name}
+    """
+    }
+}
+
+process collect_stats_STAR_multi_mapped {
+        publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
+
+        tag "collect_multi_mapped_reads_STAR"
+
+        label 'process_high'
+
+        input:
+        path stats
+
+        output:
+    path "multi_mapped_reads_star.tsv", emit: out1
+
+        script:
+        """
+        python $workflow.projectDir/bin/combine_tables.py -i $stats -o multi_mapped_reads_star.tsv -s multi_mapped_reads
+        """
+    }
+
+process star_mapping_stats {
+
+    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
+    tag "star_mapping_stats"
+
+    label 'process_high'
+
+    input:
+    path total_raw_reads
+    path total_processed_reads
+    path uniquely_mapped_reads
+    path multi_mapped_reads
+    path cross_mapped_reads
+
+    output:
+    path ('star_mapping_stats.tsv'), emit: out1
+
+
+    script:
+    """
+    python $workflow.projectDir/bin/mapping_stats.py -total_raw ${total_raw_reads ?: '.'} -total_processed $total_processed_reads -m_u $uniquely_mapped_reads -m_m $multi_mapped_reads -c_m $cross_mapped_reads -t star -o star_mapping_stats.tsv
+    """
+}
+
+process plot_star_mapping_stats {
+    tag "plot_star_mapping_stats"
+    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(stats)
+
+    output:
+    path "*.tsv", emit: out1
+    path "*.pdf", emit: out2
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_mapping_stats_star.py -i $stats
+    """
+}
+
+process HTseq_unique_mapping {
+    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
+
+    tag "$sample_name"
+
+            label 'process_high'
+
+    input:
+    path(gff)
+    tuple val(sample_name), path(st)
+    val(host_attribute)
+    val(stranded)
+
+
+    output:
+    path ("$name_file2"), emit: out1
+
+
+    script:
+    def host_attr
+    def max_reads_in_buffer
+    def minaqual
+    def htseq_params
+    name_file2 = sample_name + "_count_u_m.txt"
+    host_attr = host_attribute
+    max_reads_in_buffer = params.max_reads_in_buffer
+    minaqual = params.minaqual
+    htseq_params = params.htseq_params
+    """
+    htseq-count -n $task.cpus -t quant -f bam -r pos $st $gff -i $host_attr -s $stranded --max-reads-in-buffer=$max_reads_in_buffer -a $minaqual $htseq_params > $name_file2
+    sed -i '1{h;s/.*/'"$sample_name"'/;G}' "$name_file2"
+    """
+}
+
+process combine_quantification_tables_htseq_uniquely_mapped {
+    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
+
+    tag "comb_quants_htseq_uniq_mapped"
+
+            label 'process_high'
+
+    input:
+    path input_quantification
+    val(host_attribute)
+
+    output:
+    path "quantification_results_*.tsv", emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q htseq -a $host_attribute
+    """
+}
+
+process htseq_uniquely_mapped_TPM {
+    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
+
+    tag "htseq_uniquely_mapped_TPM"
+
+            label 'process_high'
+
+    input:
+    path input_quantification
+    val(host_attribute)
+    path gff_host
+    path gff_pathogen
+
+    output:
+    path "quantification_results_uniquely_mapped_NumReads_TPM.tsv", emit: out1
+
+
+    script:
+    """
+    $workflow.projectDir/bin/calculate_TPM_HTSeq.R $input_quantification $host_attribute $gff_pathogen $gff_host
+    """
+}
+
+process split_quantification_tables_htseq_uniquely_mapped {
+    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
+    tag "split_quants_uniq_mapped_host"
+
+            label 'process_high'
+
+    input:
+    path quant_table
+    path host_annotations
+    path pathogen_annotations
+
+    output:
+    path 'host_quantification_uniquely_mapped_htseq.tsv', emit: out1
+
+
+
+
+    path 'pathogen_quantification_uniquely_mapped_htseq.tsv', emit: out2
+
+
+
+
+    env 'pathonen_tab', emit: out3
+    env 'host_tab', emit: out4
+
+    script:
+    """
+    $workflow.projectDir/bin/split_quant_tables.sh $quant_table $host_annotations $pathogen_annotations quantification_uniquely_mapped_htseq.tsv
+            pathonen_tab=\$(if [ \$(cat pathogen_quantification_uniquely_mapped_htseq.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
+            host_tab=\$(if [ \$(cat host_quantification_uniquely_mapped_htseq.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
+    """
+}
+
+process combine_annotations_quant_pathogen_uniquely_mapped_host {
+    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
+
+    tag "comb_annots_quant_pathogen"
+
+    label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+    val attribute
+
+    output:
+    path "pathogen_combined_quant_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org pathogen
+    """
+}
+
+process combine_annotations_quant_host_uniquely_mapped_host {
+    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
+
+    tag "comb_annots_quant_host"
+
+    label 'process_high'
+
+    input:
+    path quantification_table
+    path annotation_table
+    val attribute
+
+    output:
+    path "host_combined_quant_annotations.tsv", emit: out1
+
+    script:
+    """
+    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org host
+    """
+}
+
+process scatter_plot_pathogen_htseq {
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/scatter_plots", mode: params.publish_dir_mode
+
+    tag "scatter_plot_pathogen_htseq"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    val replicates
+    val pathogen_table_non_empty
+
+    output:
+    path ('*.pdf'), emit: out1
+
+    when:
+    replicates.toBoolean() && pathogen_table_non_empty.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org pathogen
+    """
+}
+
+process scatter_plot_host_htseq {
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/scatter_plots", mode: params.publish_dir_mode
+
+    tag "scatter_plot_host_htseq"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    val replicates
+    val host_table_non_empty
+
+    output:
+    path ('*.pdf'), emit: out1
+
+    when:
+    replicates.toBoolean() && host_table_non_empty.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org host
+    """
+}
+
+process htseq_quantification_stats_uniquely_mapped {
+
+    publishDir "${params.outdir}/mapping_statistics/HTSeq", mode: params.publish_dir_mode
+    tag "quantification_stats_htseq"
+
+    label 'process_high'
+
+    input:
+    path quant_table_host
+    path quant_table_pathogen
+    val attribute
+    path star_stats
+
+    output:
+    path ('htseq_uniquely_mapped_reads_stats.tsv'), emit: out1
+
+    script:
+    """
+    python $workflow.projectDir/bin/mapping_stats.py -q_p $quant_table_pathogen -q_h $quant_table_host -a $attribute  -star $star_stats -t htseq -o htseq_uniquely_mapped_reads_stats.tsv
+    """
+}
+
+process plot_mapping_stats_host_pathogen_htseq_uniquely_mapped{
+    tag "plot_mapping_statistics"
+    publishDir "${params.outdir}/mapping_statistics/HTSeq", mode: params.publish_dir_mode
+
+
+    label 'process_high'
+
+    input:
+    path(stats)
+
+    output:
+    path "*.tsv", emit: out1
+    path "*.pdf", emit: out2
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_mapping_stats_htseq.py -i $stats
+    """
+}
+
+process RNA_class_statistics_htseq_uniquely_mapped_pathogen {
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen", mode: params.publish_dir_mode
+    tag "rna_class_stats_htseq_pathogen"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    path gene_annotations
+
+
+    output:
+    path "pathogen_RNA_classes_percentage_*.tsv", emit: out1
+
+    path "pathogen_RNA_classes_sum_counts_*.tsv", emit: out2
+    stdout, emit: out3
+
+
+    script:
+"""
+    python ${workflow.projectDir}/bin/RNA_class_content.py -q ${quant_table} -a ${attribute} -annotations ${gene_annotations} -q_tool htseq -org pathogen 2>&1
+    """
+}
+
+process RNA_class_statistics_htseq_uniquely_mapped_host {
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host", mode: params.publish_dir_mode
+    tag "rna_class_stats_htseq_host"
+
+    label 'process_high'
+
+    input:
+    path quant_table
+    val attribute
+    path gene_annotations
+    path rna_classes_to_replace
+
+    output:
+    path "host_RNA_classes_percentage_*.tsv", emit: out1
+
+    path "host_RNA_classes_sum_counts_*.tsv", emit: out2
+    path "host_gene_types_groups_*", emit: out3
+    stdout, emit: out4
+
+
+    script:
+"""
+    python ${workflow.projectDir}/bin/RNA_class_content.py -q ${quant_table} -a ${attribute} -annotations ${gene_annotations} -rna ${rna_classes_to_replace} -q_tool htseq -org host 2>&1
+    """
+}
+
+process plot_RNA_class_htseq_uniquely_mapped_pathogen_each{
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen", mode: params.publish_dir_mode
+
+    tag "plot_rna_stats_htseq_pathogen"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "*.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
+    """
+}
+
+process plot_RNA_class_htseq_uniquely_mapped_host_each {
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host", mode: params.publish_dir_mode
+
+    tag "plot_rna_stats_htseq_host"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "*.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
+    """
+}
+
+process plot_RNA_class_htseq_uniquely_mapped_pathogen_combined {
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen", mode: params.publish_dir_mode
+
+    tag "plt_rna_stats_htseq_pathgn_all"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "RNA_class_stats_combined_pathogen.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org pathogen
+    """
+}
+
+process plot_RNA_class_htseq_uniquely_host_combined {
+    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host", mode: params.publish_dir_mode
+
+    tag "plt_rna_stats_htseq_host_all"
+
+    label 'process_high'
+
+    input:
+    path stats_table
+    val plot_rna
+
+    output:
+    path "RNA_class_stats_combined_host.pdf", emit: out1
+
+    when:
+    plot_rna.toBoolean()
+
+    script:
+    """
+    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org host
+    """
+}
+
+process multiqc {
+    publishDir "${params.outdir}/MultiQC", mode: params.publish_dir_mode
+
+    input:
+    val custom_runName
+    path multiqc_config, stageAs: 'multiqc_pipeline.yaml'
+    path mqc_custom_config, stageAs: 'multiqc_custom.yaml'
+    path ('fastqc/*')
+    path ('fastqc_after_trimming/*')
+    path ('salmon/*')
+    path ('salmon_alignment_mode/*')
+    path ('STAR/*')
+    path ('STAR_for_salmon/*')
+    path ('uniquely_mapped/*')
+    path ('software_versions/*')
+    path workflow_summary
+
+    output:
+    path "*multiqc_report.html", emit: out1
+    path "*_data", emit: out2
+    path "multiqc_plots", optional: true, emit: out3
+
+    script:
+    def rtitle
+    def rfilename
+    def custom_config_file
+    rtitle = custom_runName ? "--title \"$custom_runName\"" : ''
+    rfilename = custom_runName ? "--filename " + custom_runName.replaceAll('\\W','_').replaceAll('_+','_') + "_multiqc_report" : ''
+    custom_config_file = params.multiqc_config ? "--config $mqc_custom_config" : ''
+    """
+    multiqc -d --export -f $rtitle $rfilename --config $multiqc_config $custom_config_file .
+    """
+}
+
+process output_documentation {
+    publishDir "${params.outdir}/pipeline_info", mode: params.publish_dir_mode
+
+    input:
+    path output_docs
+
+    output:
+    path "results_description.html", emit: out1
+
+    script:
+    """
+    markdown_to_html.py $output_docs -o results_description.html
+    """
+}
+
+workflow {
+    def completion = [:]
+    def resolved_fasta_host
+    def ch_fasta_host
+    def resolved_fasta_pathogen
+    def ch_fasta_pathogen
+    def resolved_gff_host_tRNA
+    def ch_gff_host_tRNA
+    def resolved_gff_host_genome
+    def ch_gff_host_genome
+    def resolved_gff_pathogen
+    def ch_gff_pathogen
+    def resolved_transcriptome_host
+    def ch_transcriptome_host
+    def resolved_transcriptome_pathogen
+    def ch_transcriptome_pathogen
+    def adapter_database
+    def ch_RNA_classes
+    def custom_runName
+    def ch_multiqc_config
+    def ch_multiqc_custom_config = Channel.empty()
+    def ch_output_docs
+    def ch_read_files_fastqc = Channel.empty()
+    def trimming_reads = Channel.empty()
+    def raw_read_count = Channel.empty()
+    def scatter_plots_set = Channel.empty()
+    def genome_fasta_pathogen_to_unzip = Channel.empty()
+    def genome_fasta_host_to_unzip = Channel.empty()
+    def host_gff_trna_file_to_unzip = Channel.empty()
+    def host_gff_trna_to_unzip = Channel.empty()
+    def host_gff_to_unzip = Channel.empty()
+    def pathogen_gff_to_unzip = Channel.empty()
+    def host_transcriptome_to_combine = Channel.empty()
+    def transcriptome_host_to_split_q_table_salmon = Channel.empty()
+    def transcriptome_host_to_split_table_salmon = Channel.empty()
+    def transcriptome_host_to_split_q_table_salmon_alignment_based = Channel.empty()
+    def transcriptome_host_to_split_table_salmon_alignment = Channel.empty()
+    def transcriptome_fasta_host_ref_names = Channel.empty()
+    def pathogen_transcriptome_to_combine = Channel.empty()
+    def transcriptome_pathogen_to_split_table_salmon = Channel.empty()
+    def transcriptome_pathogen_to_split_table_salmon_alignment = Channel.empty()
+    def transcriptome_pathogen_to_split_q_table_salmon = Channel.empty()
+    def transcriptome_pathogen_to_split_q_table_salmon_alignment_based = Channel.empty()
+    def transcriptome_fasta_pathogen_ref_names = Channel.empty()
+    def adapter_sequence_3 = Channel.empty()
+    def quality_cutoff = Channel.empty()
+    def kmer_length_salmon_index = Channel.empty()
+    def host_gff_attribute_salmon_alignment_tRNA = Channel.empty()
+    def gene_attribute_gff_to_create_transcriptome_host_salmon = Channel.empty()
+    def host_atr_collect_data_salmon = Channel.empty()
+    def combine_annot_quant_pathogen = Channel.empty()
+    def combine_annot_quant_host = Channel.empty()
+    def atr_scatter_plot_pathogen = Channel.empty()
+    def atr_scatter_plot_host = Channel.empty()
+    def attribute_quant_stats_salmon = Channel.empty()
+    def host_annotations_RNA_class_stats_pathogen = Channel.empty()
+    def attribute_host_RNA_class_stats = Channel.empty()
+    def host_atr_collect_data_salmon_alignment_mode = Channel.empty()
+    def combine_annot_quant_pathogen_salmon_alignment_based = Channel.empty()
+    def combine_annot_quant_host_salmon_alignment_based = Channel.empty()
+    def atr_scatter_plot_pathogen_alignment = Channel.empty()
+    def atr_scatter_plot_host_alignment = Channel.empty()
+    def attribute_quant_stats_salmon_alignment = Channel.empty()
+    def host_annotations_RNA_class_stats_pathogen_alignment = Channel.empty()
+    def attribute_host_RNA_class_stats_alignment = Channel.empty()
+    def gene_feature_gff_host_salmon_alignment = Channel.empty()
+    def gene_feature_gff_to_create_transcriptome_host_salmon = Channel.empty()
+    def pathogen_gff_attribute_salmon_alignment = Channel.empty()
+    def gene_attribute_gff_to_create_transcriptome_pathogen_salmon = Channel.empty()
+    def gene_feature_to_quantify_pathogen_salmon_alignment = Channel.empty()
+    def gene_feature_to_extract_annotations_pathogen = Channel.empty()
+    def gene_feature_gff_to_create_transcriptome_pathogen_salmon = Channel.empty()
+    def libtype_salmon = Channel.empty()
+    def libtype_salmon_alignment_mode = Channel.empty()
+    def gene_feature_to_quantify_host = Channel.empty()
+    def gene_feature_to_extract_annotations_host_htseq = Channel.empty()
+    def gene_feature_to_quantify_pathogen = Channel.empty()
+    def gene_feature_to_extract_annotations_pathongen_htseq = Channel.empty()
+    def pathogen_gff_attribute = Channel.empty()
+    def pathogen_gff_attribute_to_extract_annotations_htseq = Channel.empty()
+    def stranded_htseq_unique = Channel.empty()
+    def host_gff_attribute_to_pathogen = Channel.empty()
+    def host_gff_attribute_htseq = Channel.empty()
+    def host_gff_attribute_htseq_combine = Channel.empty()
+    def host_gff_attribute_to_extract_annotations_htseq = Channel.empty()
+    def host_gff_attribute_mapping_stats_htseq = Channel.empty()
+    def host_gff_attribute_RNA_class_pathogen_htseq = Channel.empty()
+    def host_gff_attribute_RNA_class_host_htseq = Channel.empty()
+    def combine_annot_quant_pathogen_host_gff_attribute = Channel.empty()
+    def host_gff_attribute_htseq_TPM = Channel.empty()
+    def atr_scatter_plot_pathogen_htseq_u_m = Channel.empty()
+    def atr_scatter_plot_host_htseq_u_m = Channel.empty()
+    def RNA_classes_to_replace = Channel.empty()
+    def RNA_classes_to_replace_alignment = Channel.empty()
+    def RNA_classes_to_replace_htseq_uniquely_mapped = Channel.empty()
+    def ch_workflow_summary = Channel.empty()
+    def ch_software_versions_yaml = Channel.empty()
+    def scatter_plots = Channel.empty()
+    def repl_scatter_plots_salmon_pathogen = Channel.empty()
+    def repl_scatter_plots_salmon_host = Channel.empty()
+    def repl_scatter_plots_salmon_alignment_host = Channel.empty()
+    def repl_scatter_plots_salmon_alignment_pathogen = Channel.empty()
+    def repl_scatter_plots_htseq_pathogen = Channel.empty()
+    def repl_scatter_plots_htseq_host = Channel.empty()
+    def genome_fasta_pathogen_to_combine = Channel.empty()
+    def genome_fasta_pathogen_ref_names = Channel.empty()
+    def genome_fasta_pathogen_to_transcriptome = Channel.empty()
+    def genome_fasta_host_to_combine = Channel.empty()
+    def genome_fasta_host_to_decoys = Channel.empty()
+    def genome_fasta_host_ref_names = Channel.empty()
+    def genome_fasta_host_to_transcriptome = Channel.empty()
+    def genome_fasta_host_to_transcriptome_tRNA = Channel.empty()
+    def gff_feature_quant_pathogen_salmon_alignment = Channel.empty()
+    def gff_pathogen_create_transcriptome = Channel.empty()
+    def gff_feature_quant_pathogen_htseq = Channel.empty()
+    def extract_annotations_pathogen_gff_htseq = Channel.empty()
+    def gff_host_genome_star_salmon_change_atr = Channel.empty()
+    def gff_host_create_transcriptome = Channel.empty()
+    def gff_host_genome_htseq = Channel.empty()
+    def extract_annotations_host_gff_htseq = Channel.empty()
+    def gff_host_star_alignment_gff = Channel.empty()
+    def gff_host_star_htseq_alignment_gff = Channel.empty()
+    def genome_gff_star_index = Channel.empty()
+    def combine_gff_host_genome_htseq = Channel.empty()
+    def change_attrubute_gff_host_tRNA_salmon_alignment = Channel.empty()
+    def gff_host_create_transcriptome_tRNA = Channel.empty()
+    def combine_gff_host_tRNA_htseq = Channel.empty()
+    def host_pathogen_fasta_index = Channel.empty()
+    def host_pathogen_fasta_star_index = Channel.empty()
+    def genome_fasta_file_host_pathogen_to_decoy_transcriptome = Channel.empty()
+    def combine_gff_host = Channel.empty()
+    def gff_host_to_TPM = Channel.empty()
+    def to_replace_gff_attribute = Channel.empty()
+    def combine_gff_pathogen = Channel.empty()
+    def gff_pathogen_to_TPM = Channel.empty()
+    def quantification_gff_u_m = Channel.empty()
+    def pathogen_annotations_RNA_class_stats_htseq = Channel.empty()
+    def annotation_pathogen_combine_quant_htseq_u_m = Channel.empty()
+    def annotation_pathogen_split_quant_htseq = Channel.empty()
+    def host_annotations_RNA_class_stats_htseq = Channel.empty()
+    def annotation_host_combine_quant_htseq = Channel.empty()
+    def annotation_host_split_quant_htseq = Channel.empty()
+    def reference_host_names_uniquelymapped = Channel.empty()
+    def reference_host_names_crossmapped_find = Channel.empty()
+    def reference_host_names_multimapped = Channel.empty()
+    def reference_pathogen_names_uniquelymapped = Channel.empty()
+    def reference_pathogen_crossmapped_find = Channel.empty()
+    def reference_pathogen_names_multimapped = Channel.empty()
+    def combine_gff_host_genome_star_salmon = Channel.empty()
+    def combine_host_gffs = Channel.empty()
+    def gff_host_tRNA_genome_salmon_alignment = Channel.empty()
+    def gff_host_genome_salmon_alignment = Channel.empty()
+    def combine_gff_host_salmon_alignment = Channel.empty()
+    def extract_annotations_host_gff_salmon = Channel.empty()
+    def to_replace_gff_feature_salmon_alignment = Channel.empty()
+    def extract_annotations_pathogen_gff_salmon = Channel.empty()
+    def pathogen_annotations_RNA_class_stats = Channel.empty()
+    def pathogen_annotations_RNA_class_stats_salmon_alignment = Channel.empty()
+    def annotation_pathogen_combine_quant = Channel.empty()
+    def annotation_pathogen_combine_quant_salmon_alignment_based = Channel.empty()
+    def host_annotations_RNA_class_stats = Channel.empty()
+    def host_annotations_RNA_class_stats_salmon_alignment = Channel.empty()
+    def tximport_annotations = Channel.empty()
+    def host_annotations_uniq_ambig = Channel.empty()
+    def tximport_annotations_salmon_alignment = Channel.empty()
+    def host_annotations_uniq_ambig_AB = Channel.empty()
+    def annotation_host_combine_quant = Channel.empty()
+    def annotation_host_combine_quant_salmon_alignment_based = Channel.empty()
+    def annotation_host_combine_quant_gene_level_salmon = Channel.empty()
+    def annotation_host_combine_quant_gene_level_salmon_alignment = Channel.empty()
+    def host_transcriptome = Channel.empty()
+    def transcriptome_host_to_split_table_salmon_without_tRNA = Channel.empty()
+    def transcriptome_host_to_split_table_salmon_alignment_without_tRNA = Channel.empty()
+    def transcriptome_host_to_split_q_table_salmon_without_tRNA = Channel.empty()
+    def transcriptome_host_to_split_q_table_salmon_alignment_based_without_tRNA = Channel.empty()
+    def host_transcriptome_to_combine_host = Channel.empty()
+    def transcriptome_fasta_host_ref_names_without_tRNA = Channel.empty()
+    def host_transcriptome_to_combine_tRNA = Channel.empty()
+    def host_transcriptome_genome_tRNA = Channel.empty()
+    def transcriptome_host_to_split_table_salmon_with_tRNA = Channel.empty()
+    def transcriptome_host_to_split_table_salmon_alignment_with_tRNA = Channel.empty()
+    def transcriptome_host_to_split_q_table_salmon_with_tRNA = Channel.empty()
+    def transcriptome_host_to_split_q_table_salmon_alignment_based_with_tRNA = Channel.empty()
+    def transcriptome_fasta_host_ref_names_with_tRNA = Channel.empty()
+    def transcriptome_fasta_file_host_pathogen_to_decoy_transcriptome = Channel.empty()
+    def transcriptome_salmon_alignment_based_mode = Channel.empty()
+    def combine_gff_pathogen_salmon_alignment = Channel.empty()
+    def gff_host_pathogen_star_salmon_alignment_gff = Channel.empty()
+    def ch_fastqc_results = Channel.empty()
+    def trimming_results_star_htseq = Channel.empty()
+    def trimming_results_to_salmon = Channel.empty()
+    def trimming_results_to_qc = Channel.empty()
+    def trimming_results_star_salmon = Channel.empty()
+    def ch_fastqc_trimmed_results = Channel.empty()
+    def raw_read_count_file = Channel.empty()
+    def to_collect_total_reads = Channel.empty()
+    def collect_total_reads_raw_salmon = Channel.empty()
+    def collect_total_reads_raw_salmon_alignment = Channel.empty()
+    def collect_total_reads_raw_star = Channel.empty()
+    def collect_total_reads_raw_star_for_salmon = Channel.empty()
+    def salmon_index_gentrome = Channel.empty()
+    def salmon_index_decoys = Channel.empty()
+    def ch_salmon_index = Channel.empty()
+    def split_table = Channel.empty()
+    def split_table_uniq_ambig = Channel.empty()
+    def collect_processed_read_counts = Channel.empty()
+    def salmon_files_to_combine = Channel.empty()
+    def multiqc_salmon_quant = Channel.empty()
+    def salmon_host_tximport = Channel.empty()
+    def host_files_comb = Channel.empty()
+    def path_files_comb = Channel.empty()
+    def split_table_salmon = Channel.empty()
+    def host_quantification_mapping_stats_salmon = Channel.empty()
+    def host_quantification_RNA_stats_salmon = Channel.empty()
+    def quant_host_add_annotations = Channel.empty()
+    def quant_scatter_plot_host = Channel.empty()
+    def pathogen_quantification_mapping_stats_salmon = Channel.empty()
+    def pathogen_quantification_RNA_stats_salmon = Channel.empty()
+    def quant_pathogen_add_annotations = Channel.empty()
+    def quant_scatter_plot_pathogen = Channel.empty()
+    def pathonen_tab = Channel.empty()
+    def scatterplots_pathogen_salmon = Channel.empty()
+    def host_tab = Channel.empty()
+    def scatterplots_host_salmon = Channel.empty()
+    def salmon_files_to_combine_gene_level = Channel.empty()
+    def quant_gene_level_host_add_annotations_salmon = Channel.empty()
+    def collect_results = Channel.empty()
+    def mapping_stats_total_reads = Channel.empty()
+    def salmon_mapped_stats_to_plot = Channel.empty()
+    def plot_RNA_stats_pathogen = Channel.empty()
+    def plot_RNA_stats_pathogen_combined = Channel.empty()
+    def plot_RNA_stats_pathogen_boolean = Channel.empty()
+    def plot_RNA_stats_pathogen_combined_boolean = Channel.empty()
+    def plot_RNA_stats_host = Channel.empty()
+    def plot_RNA_stats_host_combined = Channel.empty()
+    def plot_RNA_stats_host_combined_boolean = Channel.empty()
+    def plot_RNA_stats_host_boolean = Channel.empty()
+    def star_index_transcriptome_alignment = Channel.empty()
+    def multiqc_star_for_salmon_alignment = Channel.empty()
+    def salmon_quantify_alignment_based_mode = Channel.empty()
+    def collect_processed_read_counts_STAR_for_salmon = Channel.empty()
+    def split_table_alignment_based = Channel.empty()
+    def split_table_uniq_ambig_ab = Channel.empty()
+    def collect_processed_read_counts_alignment_based = Channel.empty()
+    def salmon_files_to_combine_alignment_mode = Channel.empty()
+    def multiqc_salmon_alignment_quant = Channel.empty()
+    def salmon_alignment_host_tximport = Channel.empty()
+    def host_files_comb_uniq_ambig_AB = Channel.empty()
+    def path_files_comb_uniq_ambig_AB = Channel.empty()
+    def salmon_files_to_combine_gene_level_alignment = Channel.empty()
+    def quant_gene_level_host_add_annotations_salmon_alignment = Channel.empty()
+    def split_table_salmon_salmon_alignment = Channel.empty()
+    def host_quantification_mapping_stats_salmon_alignment_based = Channel.empty()
+    def host_quantification_RNA_stats_salmon_alignment_based = Channel.empty()
+    def quant_host_add_annotations_salmon_alignment_based = Channel.empty()
+    def quant_scatter_plot_host_salmon_alignment_based = Channel.empty()
+    def pathogen_quantification_mapping_stats_salmon_alignment_based = Channel.empty()
+    def pathogen_quantification_RNA_stats_salmon_alignment_based = Channel.empty()
+    def quant_pathogen_add_annotations_alignment_based = Channel.empty()
+    def quant_scatter_plot_pathogen_salmon_alignment_based = Channel.empty()
+    def scatterplots_pathogen_salmon_alignment_based = Channel.empty()
+    def scatterplots_host_salmon_alignment_based = Channel.empty()
+    def collect_results_star_for_salmon = Channel.empty()
+    def mapping_stats_total_processed_reads_alignment_for_salmon = Channel.empty()
+    def collect_results_alignment_based = Channel.empty()
+    def mapping_stats_total_reads_alignment = Channel.empty()
+    def salmon_mapped_stats_to_plot_alignment = Channel.empty()
+    def plot_RNA_stats_pathogen_alignment = Channel.empty()
+    def plot_RNA_stats_pathogen_combined_alignment = Channel.empty()
+    def plot_RNA_stats_pathogen_alignment_boolean = Channel.empty()
+    def plot_RNA_stats_pathogen_combined_alignment_boolean = Channel.empty()
+    def plot_RNA_stats_host_alignment = Channel.empty()
+    def plot_RNA_stats_host_combined_alignment = Channel.empty()
+    def plot_RNA_stats_host_alignment_boolean = Channel.empty()
+    def plot_RNA_stats_host_combined_alignment_boolean = Channel.empty()
+    def star_index_genome_alignment = Channel.empty()
+    def star_aligned_u_m = Channel.empty()
+    def alignment_unique_mapping_stats = Channel.empty()
+    def alignment_crossmapped_extract = Channel.empty()
+    def multiqc_star_alignment = Channel.empty()
+    def collect_processed_read_counts_STAR = Channel.empty()
+    def alignment_multi_mapping_stats = Channel.empty()
+    def ch_count_crossmapped_reads = Channel.empty()
+    def collect_results_star = Channel.empty()
+    def mapping_stats_total_processed_reads_alignment = Channel.empty()
+    def mapping_stats_htseq_total_processed_reads_alignment = Channel.empty()
+    def STAR_mapping_stats_unique = Channel.empty()
+    def mapping_stats_uniquely_mapped_star = Channel.empty()
+    def STAR_mapping_stats_cross_mapped = Channel.empty()
+    def STAR_mapping_stats_multi = Channel.empty()
+    def mapping_stats_multi_mapped_star = Channel.empty()
+    def star_mapped_stats_to_plot = Channel.empty()
+    def mapping_stats_star_htseq_stats = Channel.empty()
+    def htseq_files_to_combine = Channel.empty()
+    def multiqc_htseq_unique = Channel.empty()
+    def htseq_result_quantification = Channel.empty()
+    def htseq_result_quantification_TPM = Channel.empty()
+    def split_table_htseq_host = Channel.empty()
+    def split_table_htseq_pathogen = Channel.empty()
+    def host_quantification_stats_htseq = Channel.empty()
+    def host_quantification_stats_htseq_total = Channel.empty()
+    def host_htseq_quantification_RNA_stats = Channel.empty()
+    def quant_host_add_annotations_htseq_u_m = Channel.empty()
+    def quant_scatter_plot_host_htseq_u_m = Channel.empty()
+    def pathogen_quantification_stats_htseq = Channel.empty()
+    def pathogen_quantification_stats_htseq_total = Channel.empty()
+    def pathogen_htseq_quantification_RNA_stats = Channel.empty()
+    def quant_pathogen_add_annotations_htseq_u_m = Channel.empty()
+    def quant_scatter_plot_pathogen_htseq_u_m = Channel.empty()
+    def scatterplots_pathogen_htseq = Channel.empty()
+    def scatterplots_host_htseq = Channel.empty()
+    def htseq_mapped_stats_to_plot = Channel.empty()
+    def plot_RNA_stats_pathogen_htseq_u_m = Channel.empty()
+    def plot_RNA_stats_pathogen_combined_htseq_u_m = Channel.empty()
+    def plot_RNA_stats_pathogen_htseq_u_m_boolean = Channel.empty()
+    def plot_RNA_stats_pathogen_combined_htseq_u_m_boolean = Channel.empty()
+    def plot_RNA_stats_host_htseq_u_m = Channel.empty()
+    def plot_RNA_stats_host_combined_htseq_u_m = Channel.empty()
+    def plot_RNA_stats_host_htseq_u_m_boolean = Channel.empty()
+    def plot_RNA_stats_host_combined_htseq_u_m_boolean = Channel.empty()
+    def ch_multiqc_report = Channel.empty()
+
 // Show help message
-if (params.help) {
-    helpMessage()
+if (WorkflowSupport.enabled(params.help)) {
+    helpMessage(params, workflow, log, projectDir)
     exit 0
 }
 
@@ -322,68 +3604,75 @@ if (params.genomes && params.genome_pathogen && !params.genomes.containsKey(para
 //----------
 // Reference genomes, annotation files and transcriptomes
 //----------
-params.fasta_host = params.genome_host ? params.genomes[ params.genome_host ].fasta_host ?: false : false
-if (params.fasta_host) { ch_fasta_host = file(params.fasta_host, checkIfExists: true) }
+resolved_fasta_host = params.fasta_host ?: (params.genome_host ? params.genomes[ params.genome_host ].fasta_host ?: false : false)
+if (resolved_fasta_host) { ch_fasta_host = file(resolved_fasta_host, checkIfExists: true) }
 
-params.fasta_pathogen = params.genome_pathogen ? params.genomes[ params.genome_pathogen ].fasta_pathogen ?: false : false
-if (params.fasta_pathogen) { ch_fasta_pathogen = file(params.fasta_pathogen, checkIfExists: true) }
+resolved_fasta_pathogen = params.fasta_pathogen ?: (params.genome_pathogen ? params.genomes[ params.genome_pathogen ].fasta_pathogen ?: false : false)
+if (resolved_fasta_pathogen) { ch_fasta_pathogen = file(resolved_fasta_pathogen, checkIfExists: true) }
 
-params.gff_host_tRNA = params.genome_host ? params.genomes[ params.genome_host ].gff_host_tRNA ?: false : false
-if (params.gff_host_tRNA) { ch_gff_host_tRNA = file(params.gff_host_tRNA, checkIfExists: true) }
+resolved_gff_host_tRNA = params.gff_host_tRNA ?: (params.genome_host ? params.genomes[ params.genome_host ].gff_host_tRNA ?: false : false)
+if (resolved_gff_host_tRNA) { ch_gff_host_tRNA = file(resolved_gff_host_tRNA, checkIfExists: true) }
 
-params.gff_host_genome = params.genome_host ? params.genomes[ params.genome_host ].gff_host ?: false : false
-if (params.gff_host_genome) { ch_gff_host_genome = file(params.gff_host_genome, checkIfExists: true) }
+resolved_gff_host_genome = (params.gff_host_genome ?: params.gff_host) ?: (params.genome_host ? params.genomes[ params.genome_host ].gff_host ?: false : false)
+if (resolved_gff_host_genome) { ch_gff_host_genome = file(resolved_gff_host_genome, checkIfExists: true) }
 
-params.gff_pathogen = params.genome_pathogen ? params.genomes[ params.genome_pathogen ].gff_pathogen ?: false : false
-if (params.gff_pathogen) { ch_gff_pathogen = file(params.gff_pathogen, checkIfExists: true) }
+resolved_gff_pathogen = params.gff_pathogen ?: (params.genome_pathogen ? params.genomes[ params.genome_pathogen ].gff_pathogen ?: false : false)
+if (resolved_gff_pathogen) { ch_gff_pathogen = file(resolved_gff_pathogen, checkIfExists: true) }
 
-if(params.read_transcriptome_fasta_host_from_file){
-    params.transcriptome_host = params.genome_host ? params.genomes[ params.genome_host ].transcriptome_host ?: false : false
-    if (params.transcriptome_host) { ch_transcriptome_host = file(params.transcriptome_host, checkIfExists: true) }
+if (!resolved_fasta_host || !resolved_fasta_pathogen || !resolved_gff_host_genome || !resolved_gff_pathogen) {
+    error "Specify host and pathogen FASTA and GFF references, either directly (--fasta_host, --fasta_pathogen, --gff_host, --gff_pathogen) or through configured genomes."
 }
 
-if(params.read_transcriptome_fasta_pathogen_from_file){
-    params.transcriptome_pathogen = params.genome_pathogen ? params.genomes[ params.genome_pathogen ].transcriptome_pathogen ?: false : false
-    if (params.transcriptome_pathogen) { ch_transcriptome_pathogen = file(params.transcriptome_pathogen, checkIfExists: true) }
+if(WorkflowSupport.enabled(params.read_transcriptome_fasta_host_from_file)){
+    resolved_transcriptome_host = params.transcriptome_host ?: (params.genome_host ? params.genomes[ params.genome_host ].transcriptome_host ?: false : false)
+    if (!resolved_transcriptome_host) error "--read_transcriptome_fasta_host_from_file requires --transcriptome_host or a configured host transcriptome."
+    if (resolved_transcriptome_host) { ch_transcriptome_host = file(resolved_transcriptome_host, checkIfExists: true) }
+}
+
+if(WorkflowSupport.enabled(params.read_transcriptome_fasta_pathogen_from_file)){
+    resolved_transcriptome_pathogen = params.transcriptome_pathogen ?: (params.genome_pathogen ? params.genomes[ params.genome_pathogen ].transcriptome_pathogen ?: false : false)
+    if (!resolved_transcriptome_pathogen) error "--read_transcriptome_fasta_pathogen_from_file requires --transcriptome_pathogen or a configured pathogen transcriptome."
+    if (resolved_transcriptome_pathogen) { ch_transcriptome_pathogen = file(resolved_transcriptome_pathogen, checkIfExists: true) }
 }
 
 
 //----------
 // Trimming - check if only one of the trimming tools is set to "true"
 //----------
-if (params.run_cutadapt & params.run_bbduk) {
-	exit 1, "Trimming: both --run_cutadapt and --run_bbduk are set to true, please use only one of the adapter trimming tools"
+if (WorkflowSupport.enabled(params.run_cutadapt) && WorkflowSupport.enabled(params.run_bbduk)) {
+    exit 1, "Trimming: both --run_cutadapt and --run_bbduk are set to true, please use only one of the adapter trimming tools"
 }
 
 //----------
 // BBDuk - fasta file of adapters
 //----------
-if(params.run_bbduk) {
-	if (params.adapters) { adapter_database = file(params.adapters, checkIfExists: true) }
+if(WorkflowSupport.enabled(params.run_bbduk)) {
+    if (!params.adapters) error '--run_bbduk requires an adapter FASTA (--adapters).'
+    if (params.adapters) { adapter_database = file(params.adapters, checkIfExists: true) }
 }
 
 
 //----------
 // Salmon library type
 //----------
-if (params.run_salmon_selective_alignment | params.run_salmon_alignment_based_mode){
-	if (!params.libtype){
+if (WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)){
+    if (!params.libtype){
     exit 1, "Salmon: Please specify --libtype"
 } else if (params.libtype == 'A'){
   // continue
-} else if (params.single_end & (params.libtype != 'U' && params.libtype != 'SR' && params.libtype != 'SF')) {
-	    exit 1, "Salmon: Invalid library type --libtype ${params.libtype}! Library types available for single-end reads are:'U', 'SR', 'SF'."
-} else if (!params.single_end & (params.libtype != 'IU' && params.libtype != 'ISR' && params.libtype != 'ISF' && params.libtype != 'MU' && params.libtype != 'MSR' && params.libtype != 'MSF' && params.libtype != 'OU' && params.libtype != 'OSR' && params.libtype != 'OSF' )) {
-	    exit 1, "Salmon: Invalid library type --libtype ${params.libtype}! Library types available for paired-end reads are: 'IU', 'ISR', 'ISF', 'MU', 'MSR', 'MSF','OU', 'OSR', 'OSF'."
-} 
+} else if (WorkflowSupport.enabled(params.single_end) & (params.libtype != 'U' && params.libtype != 'SR' && params.libtype != 'SF')) {
+        exit 1, "Salmon: Invalid library type --libtype ${params.libtype}! Library types available for single-end reads are:'U', 'SR', 'SF'."
+} else if (!WorkflowSupport.enabled(params.single_end) & (params.libtype != 'IU' && params.libtype != 'ISR' && params.libtype != 'ISF' && params.libtype != 'MU' && params.libtype != 'MSR' && params.libtype != 'MSF' && params.libtype != 'OU' && params.libtype != 'OSR' && params.libtype != 'OSF' )) {
+        exit 1, "Salmon: Invalid library type --libtype ${params.libtype}! Library types available for paired-end reads are: 'IU', 'ISR', 'ISF', 'MU', 'MSR', 'MSF','OU', 'OSR', 'OSF'."
+}
 }
 
 
 //----------
 // HTSeq - check if there is an alignment file
 //----------
-if (params.run_htseq_uniquely_mapped){
-	if (!params.run_star){
+if (WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)){
+    if (!WorkflowSupport.enabled(params.run_star)){
     exit 1, "HTSeq: There is no alignment file. Please specify --run_star"
   }
 }
@@ -392,8 +3681,8 @@ if (params.run_htseq_uniquely_mapped){
 //----------
 // Salmon alignment based mode - check if there is an alignment file
 //----------
-if (params.run_salmon_alignment_based_mode){
-	if (!params.run_star){
+if (WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)){
+    if (!WorkflowSupport.enabled(params.run_star)){
     exit 1, "Salmon: There is no alignment file. Please specify --run_star"
   }
 }
@@ -401,8 +3690,9 @@ if (params.run_salmon_alignment_based_mode){
 //----------
 // Mapping stats
 //----------
-if(params.mapping_statistics) {
-	if (params.rna_classes_to_replace_host) { ch_RNA_classes = file(params.rna_classes_to_replace_host, checkIfExists: true) }
+if(WorkflowSupport.enabled(params.mapping_statistics)) {
+    if (!params.rna_classes_to_replace_host) error '--mapping_statistics requires --rna_classes_to_replace_host (the bundled table is the default).'
+    ch_RNA_classes = file(params.rna_classes_to_replace_host, checkIfExists: true)
 }
 
 
@@ -414,6 +3704,8 @@ if (!(workflow.runName ==~ /[a-z]+_[a-z]+/)) {
     custom_runName = workflow.runName
 }
 
+
+completion.runName = custom_runName
 
 // Check AWS batch settings
 if (workflow.profile.contains('awsbatch')) {
@@ -432,7 +3724,6 @@ if (workflow.profile.contains('awsbatch')) {
 ch_multiqc_config = file("$workflow.projectDir/assets/multiqc_config.yaml", checkIfExists: true)
 ch_multiqc_custom_config = params.multiqc_config ? Channel.fromPath(params.multiqc_config, checkIfExists: true) : Channel.empty()
 ch_output_docs = file("$workflow.projectDir/docs/output.md", checkIfExists: true)
-ch_output_docs_images = file("$workflow.projectDir/docs/images/", checkIfExists: true)
 
 
 
@@ -440,24 +3731,31 @@ ch_output_docs_images = file("$workflow.projectDir/docs/images/", checkIfExists:
  * Create a channel for input read files
  */
 if (params.input_paths) {
-    if (params.single_end) {
-        Channel
-            .from(params.input_paths)
+    if (WorkflowSupport.enabled(params.single_end)) {
+        ch_read_files_fastqc = Channel.fromList(params.input_paths)
             .map { row -> [ row[0], [ file(row[1][0], checkIfExists: true) ] ] }
             .ifEmpty { exit 1, "params.input_paths was empty - no input files supplied" }
-            .into { ch_read_files_fastqc; trimming_reads; raw_read_count; scatter_plots_set  }
+
+trimming_reads = ch_read_files_fastqc
+raw_read_count = ch_read_files_fastqc
+scatter_plots_set = ch_read_files_fastqc
     } else {
-        Channel
-            .from(params.input_paths)
+        ch_read_files_fastqc = Channel.fromList(params.input_paths)
             .map { row -> [ row[0], [ file(row[1][0], checkIfExists: true), file(row[1][1], checkIfExists: true) ] ] }
             .ifEmpty { exit 1, "params.input_paths was empty - no input files supplied" }
-            .into { ch_read_files_fastqc; trimming_reads; raw_read_count;scatter_plots_set }
+
+trimming_reads = ch_read_files_fastqc
+raw_read_count = ch_read_files_fastqc
+scatter_plots_set = ch_read_files_fastqc
     }
 } else {
-    Channel
-        .fromFilePairs(params.input, size: params.single_end ? 1 : 2)
+    ch_read_files_fastqc = Channel
+        .fromFilePairs(params.input, size: WorkflowSupport.enabled(params.single_end) ? 1 : 2)
         .ifEmpty { exit 1, "Cannot find any reads matching: ${params.input}\nNB: Path needs to be enclosed in quotes!\nIf this is single-end data, please specify --single_end on the command line." }
-        .into { ch_read_files_fastqc; trimming_reads; raw_read_count; scatter_plots_set}
+
+trimming_reads = ch_read_files_fastqc
+raw_read_count = ch_read_files_fastqc
+scatter_plots_set = ch_read_files_fastqc
 }
 
 
@@ -465,160 +3763,207 @@ if (params.input_paths) {
 //----------
 // Channel for host and pathogen fasta files
 //----------
-Channel
+genome_fasta_pathogen_to_unzip = Channel
     .value( ch_fasta_pathogen)
     .collect()
-    .set { genome_fasta_pathogen_to_unzip}
 
-Channel
+
+genome_fasta_host_to_unzip = Channel
     .value( ch_fasta_host )
-    .set { genome_fasta_host_to_unzip}
+
 
 
 //----------
 // Channel for host GFF and/or tRNA-based files
 //----------
-if(params.gff_host_tRNA){
-	Channel
-	    .value(ch_gff_host_tRNA)
-	    .set {host_gff_trna_file_to_unzip}
-	Channel
-	    .value(ch_gff_host_genome)
-	    .set {host_gff_trna_to_unzip} 
+if(resolved_gff_host_tRNA){
+    host_gff_trna_file_to_unzip = Channel
+        .value(ch_gff_host_tRNA)
+
+    host_gff_trna_to_unzip = Channel
+        .value(ch_gff_host_genome)
+
 }else{
-	Channel
-	    .value(ch_gff_host_genome)
-	    .set {host_gff_to_unzip}
+    host_gff_to_unzip = Channel
+        .value(ch_gff_host_genome)
+
 }
 
 
 //----------
 // Channel for pathogen GFF files
 //----------
-Channel
+pathogen_gff_to_unzip = Channel
     .value(ch_gff_pathogen)
-    .set {pathogen_gff_to_unzip}
+
 
 
 //----------
 // Channel for host and pathogen transcriptomes
 //----------
-if(params.read_transcriptome_fasta_host_from_file){
-Channel
+if(WorkflowSupport.enabled(params.read_transcriptome_fasta_host_from_file)){
+host_transcriptome_to_combine = Channel
     .value(ch_transcriptome_host)
-    .into {host_transcriptome_to_combine; transcriptome_host_to_split_q_table_salmon; transcriptome_host_to_split_table_salmon; transcriptome_host_to_split_q_table_salmon_alignment_based; transcriptome_host_to_split_table_salmon_alignment; transcriptome_fasta_host_ref_names}
+
+transcriptome_host_to_split_q_table_salmon = host_transcriptome_to_combine
+transcriptome_host_to_split_table_salmon = host_transcriptome_to_combine
+transcriptome_host_to_split_q_table_salmon_alignment_based = host_transcriptome_to_combine
+transcriptome_host_to_split_table_salmon_alignment = host_transcriptome_to_combine
+transcriptome_fasta_host_ref_names = host_transcriptome_to_combine
 }
 
-if(params.read_transcriptome_fasta_pathogen_from_file){
-Channel
+if(WorkflowSupport.enabled(params.read_transcriptome_fasta_pathogen_from_file)){
+pathogen_transcriptome_to_combine = Channel
     .value(ch_transcriptome_pathogen)
-    .into {pathogen_transcriptome_to_combine; transcriptome_pathogen_to_split_table_salmon; transcriptome_pathogen_to_split_table_salmon_alignment; transcriptome_pathogen_to_split_q_table_salmon; transcriptome_pathogen_to_split_q_table_salmon_alignment_based;transcriptome_fasta_pathogen_ref_names}
+
+transcriptome_pathogen_to_split_table_salmon = pathogen_transcriptome_to_combine
+transcriptome_pathogen_to_split_table_salmon_alignment = pathogen_transcriptome_to_combine
+transcriptome_pathogen_to_split_q_table_salmon = pathogen_transcriptome_to_combine
+transcriptome_pathogen_to_split_q_table_salmon_alignment_based = pathogen_transcriptome_to_combine
+transcriptome_fasta_pathogen_ref_names = pathogen_transcriptome_to_combine
 }
 
 
 //----------
 // Channel to capture Cutadapt-based params
 //----------
-if (params.run_cutadapt){
-	if(params.single_end){
-		Channel
-		    .value( params.a )
-		    .set { adapter_sequence_3 }
-	} else {
-		Channel
-		    .from (params.a, params.A)
-		    .collect()
-		    .set { adapter_sequence_3 }
-	}
-	Channel
-	 .value(params.quality_cutoff)
-	 .set { quality_cutoff}
+if (WorkflowSupport.enabled(params.run_cutadapt)){
+    if(WorkflowSupport.enabled(params.single_end)){
+        adapter_sequence_3 = Channel
+            .value( params.a )
+
+    } else {
+        adapter_sequence_3 = Channel
+            .of(params.a, params.A)
+            .collect()
+
+    }
+    quality_cutoff = Channel
+     .value(params.quality_cutoff)
+
 }
 
 
 //----------
 // Channel to capture BBDuk-based params
 //----------
-if (params.run_bbduk){
-	Channel
-	    .value( adapter_database )
-	    .set { adapter_database }
+if (WorkflowSupport.enabled(params.run_bbduk)){
+    adapter_database = Channel
+        .value( adapter_database )
+
 }
 
 
 //----------
 // Channel to capture Salmon-based params
 //----------
-if (params.run_salmon_selective_alignment){
-	Channel
-	    .value(params.kmer_length)
-	    .set {kmer_length_salmon_index}
+if (WorkflowSupport.enabled(params.run_salmon_selective_alignment)){
+    kmer_length_salmon_index = Channel
+        .value(params.kmer_length)
+
 
 }
 
 
-if (params.run_salmon_selective_alignment | params.run_salmon_alignment_based_mode) {
-	Channel
-	    .value(params.gene_attribute_gff_to_create_transcriptome_host)
-	    .into {host_gff_attribute_salmon_alignment_tRNA; gene_attribute_gff_to_create_transcriptome_host_salmon; host_atr_collect_data_salmon; combine_annot_quant_pathogen; combine_annot_quant_host; atr_scatter_plot_pathogen; atr_scatter_plot_host; attribute_quant_stats_salmon; host_annotations_RNA_class_stats_pathogen; attribute_host_RNA_class_stats; host_atr_collect_data_salmon_alignment_mode; combine_annot_quant_pathogen_salmon_alignment_based; combine_annot_quant_host_salmon_alignment_based; atr_scatter_plot_pathogen_alignment; atr_scatter_plot_host_alignment; attribute_quant_stats_salmon_alignment;host_annotations_RNA_class_stats_pathogen_alignment; attribute_host_RNA_class_stats_alignment}
+if (WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)) {
+    host_gff_attribute_salmon_alignment_tRNA = Channel
+        .value(params.gene_attribute_gff_to_create_transcriptome_host)
 
-	Channel
-	    .value(params.gene_feature_gff_to_create_transcriptome_host)
-	    .collect()
-	    .into { gene_feature_gff_host_salmon_alignment; gene_feature_gff_to_create_transcriptome_host_salmon}
+gene_attribute_gff_to_create_transcriptome_host_salmon = host_gff_attribute_salmon_alignment_tRNA
+host_atr_collect_data_salmon = host_gff_attribute_salmon_alignment_tRNA
+combine_annot_quant_pathogen = host_gff_attribute_salmon_alignment_tRNA
+combine_annot_quant_host = host_gff_attribute_salmon_alignment_tRNA
+atr_scatter_plot_pathogen = host_gff_attribute_salmon_alignment_tRNA
+atr_scatter_plot_host = host_gff_attribute_salmon_alignment_tRNA
+attribute_quant_stats_salmon = host_gff_attribute_salmon_alignment_tRNA
+host_annotations_RNA_class_stats_pathogen = host_gff_attribute_salmon_alignment_tRNA
+attribute_host_RNA_class_stats = host_gff_attribute_salmon_alignment_tRNA
+host_atr_collect_data_salmon_alignment_mode = host_gff_attribute_salmon_alignment_tRNA
+combine_annot_quant_pathogen_salmon_alignment_based = host_gff_attribute_salmon_alignment_tRNA
+combine_annot_quant_host_salmon_alignment_based = host_gff_attribute_salmon_alignment_tRNA
+atr_scatter_plot_pathogen_alignment = host_gff_attribute_salmon_alignment_tRNA
+atr_scatter_plot_host_alignment = host_gff_attribute_salmon_alignment_tRNA
+attribute_quant_stats_salmon_alignment = host_gff_attribute_salmon_alignment_tRNA
+host_annotations_RNA_class_stats_pathogen_alignment = host_gff_attribute_salmon_alignment_tRNA
+attribute_host_RNA_class_stats_alignment = host_gff_attribute_salmon_alignment_tRNA
 
-	Channel
-	    .value(params.gene_attribute_gff_to_create_transcriptome_pathogen)
-	    .into {pathogen_gff_attribute_salmon_alignment; gene_attribute_gff_to_create_transcriptome_pathogen_salmon}
+    gene_feature_gff_host_salmon_alignment = Channel
+        .value(params.gene_feature_gff_to_create_transcriptome_host)
+        .collect()
 
-	Channel
-	    .value(params.gene_feature_gff_to_create_transcriptome_pathogen)
-	    .collect()
-	    .into {gene_feature_to_quantify_pathogen_salmon_alignment; gene_feature_to_extract_annotations_pathogen; gene_feature_gff_to_create_transcriptome_pathogen_salmon}
+gene_feature_gff_to_create_transcriptome_host_salmon = gene_feature_gff_host_salmon_alignment
 
-	Channel
-	    .value(params.libtype)
-	    .into {libtype_salmon; libtype_salmon_alignment_mode}
+    pathogen_gff_attribute_salmon_alignment = Channel
+        .value(params.gene_attribute_gff_to_create_transcriptome_pathogen)
+
+gene_attribute_gff_to_create_transcriptome_pathogen_salmon = pathogen_gff_attribute_salmon_alignment
+
+    gene_feature_to_quantify_pathogen_salmon_alignment = Channel
+        .value(params.gene_feature_gff_to_create_transcriptome_pathogen)
+        .collect()
+
+gene_feature_to_extract_annotations_pathogen = gene_feature_to_quantify_pathogen_salmon_alignment
+gene_feature_gff_to_create_transcriptome_pathogen_salmon = gene_feature_to_quantify_pathogen_salmon_alignment
+
+    libtype_salmon = Channel
+        .value(params.libtype)
+
+libtype_salmon_alignment_mode = libtype_salmon
 }
 
 
 //----------
 // Channel to capture htseq and star-based params
 //----------
-if(params.run_htseq_uniquely_mapped | params.run_star){
+if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped) || WorkflowSupport.enabled(params.run_star)){
 
-	Channel
-	    .value(params.gene_feature_gff_to_quantify_host)
-	    .collect()
-	    .into {gene_feature_to_quantify_host; gene_feature_to_extract_annotations_host_htseq}
+    gene_feature_to_quantify_host = Channel
+        .value(params.gene_feature_gff_to_quantify_host)
+        .collect()
 
-	Channel
-	    .value(params.gene_feature_gff_to_quantify_pathogen)
-	    .collect()
-	    .into {gene_feature_to_quantify_pathogen; gene_feature_to_extract_annotations_pathongen_htseq}
+gene_feature_to_extract_annotations_host_htseq = gene_feature_to_quantify_host
 
-	Channel
-	    .value(params.pathogen_gff_attribute)
-	    .into { pathogen_gff_attribute; pathogen_gff_attribute_to_extract_annotations_htseq}
+    gene_feature_to_quantify_pathogen = Channel
+        .value(params.gene_feature_gff_to_quantify_pathogen)
+        .collect()
 
-	Channel
-	    .value(params.stranded)
-	    .set { stranded_htseq_unique}
+gene_feature_to_extract_annotations_pathongen_htseq = gene_feature_to_quantify_pathogen
 
-	Channel
-	    .value(params.host_gff_attribute)
-	    .into { host_gff_attribute_to_pathogen; host_gff_attribute_htseq; host_gff_attribute_htseq_combine; host_gff_attribute_to_extract_annotations_htseq; host_gff_attribute_mapping_stats_htseq; host_gff_attribute_RNA_class_pathogen_htseq; host_gff_attribute_RNA_class_host_htseq; combine_annot_quant_pathogen_host_gff_attribute; host_gff_attribute_htseq_TPM; atr_scatter_plot_pathogen_htseq_u_m; atr_scatter_plot_host_htseq_u_m}
+    pathogen_gff_attribute = Channel
+        .value(params.pathogen_gff_attribute)
+
+pathogen_gff_attribute_to_extract_annotations_htseq = pathogen_gff_attribute
+
+    stranded_htseq_unique = Channel
+        .value(params.stranded)
+
+
+    host_gff_attribute_to_pathogen = Channel
+        .value(params.host_gff_attribute)
+
+host_gff_attribute_htseq = host_gff_attribute_to_pathogen
+host_gff_attribute_htseq_combine = host_gff_attribute_to_pathogen
+host_gff_attribute_to_extract_annotations_htseq = host_gff_attribute_to_pathogen
+host_gff_attribute_mapping_stats_htseq = host_gff_attribute_to_pathogen
+host_gff_attribute_RNA_class_pathogen_htseq = host_gff_attribute_to_pathogen
+host_gff_attribute_RNA_class_host_htseq = host_gff_attribute_to_pathogen
+combine_annot_quant_pathogen_host_gff_attribute = host_gff_attribute_to_pathogen
+host_gff_attribute_htseq_TPM = host_gff_attribute_to_pathogen
+atr_scatter_plot_pathogen_htseq_u_m = host_gff_attribute_to_pathogen
+atr_scatter_plot_host_htseq_u_m = host_gff_attribute_to_pathogen
 }
 
 
 //----------
 // Channel to capture mapping statistics-based  params
 //----------
-if(params.mapping_statistics) {
+if(WorkflowSupport.enabled(params.mapping_statistics)) {
 
-Channel
+RNA_classes_to_replace = Channel
     .value(ch_RNA_classes)
-    .into { RNA_classes_to_replace; RNA_classes_to_replace_alignment; RNA_classes_to_replace_htseq_uniquely_mapped}
+
+RNA_classes_to_replace_alignment = RNA_classes_to_replace
+RNA_classes_to_replace_htseq_uniquely_mapped = RNA_classes_to_replace
 }
 
 
@@ -633,21 +3978,22 @@ HEADER LOG INFO
 */
 
 
-log.info nfcoreHeader()
+log.info WorkflowSupport.nfcoreHeader(params, workflow)
 def summary = [:]
+completion.summary = summary
 if (workflow.revision) summary['Pipeline Release'] = workflow.revision
 summary['Run Name']         = custom_runName ?: workflow.runName
 
 // TODO nf-core: Report custom parameters here
 summary['Input']            = params.input
-summary['Host Fasta Ref']        = params.fasta_host
-summary['Pathogen Fasta Ref']        = params.fasta_pathogen
-summary['Host tRNA gff Ref']        = params.gff_host_tRNA
-summary['Host genome gff Ref']        = params.gff_host_genome
-summary['Pathogen genome gff Ref']        = params.gff_pathogen
-summary['Data Type']        = params.single_end ? 'Single-End' : 'Paired-End'
+summary['Host Fasta Ref']        = resolved_fasta_host
+summary['Pathogen Fasta Ref']        = resolved_fasta_pathogen
+summary['Host tRNA gff Ref']        = resolved_gff_host_tRNA
+summary['Host genome gff Ref']        = resolved_gff_host_genome
+summary['Pathogen genome gff Ref']        = resolved_gff_pathogen
+summary['Data Type']        = WorkflowSupport.enabled(params.single_end) ? 'Single-End' : 'Paired-End'
 summary['Max Resources']    = "$params.max_memory memory, $params.max_cpus cpus, $params.max_time time per job"
-if (workflow.containerEngine) summary['Container'] = "$workflow.containerEngine - $workflow.container"
+if (workflow.containerEngine) summary['Container'] = workflow.containerEngine
 summary['Output dir']       = params.outdir
 summary['Launch dir']       = workflow.launchDir
 summary['Working dir']      = workflow.workDir
@@ -676,9 +4022,9 @@ log.info summary.collect { k,v -> "${k.padRight(18)}: $v" }.join("\n")
 log.info "-\033[2m--------------------------------------------------\033[0m-"
 
 // Check the hostnames against configured profiles
-checkHostname()
+WorkflowSupport.checkHostname(params, workflow, log)
 
-Channel.from(summary.collect{ [it.key, it.value] })
+ch_workflow_summary = Channel.fromList(summary.collect { entry -> [entry.key, entry.value] })
     .map { k,v -> "<dt>$k</dt><dd><samp>${v ?: '<span style=\"color:#999999;\">N/A</a>'}</samp></dd>" }
     .reduce { a, b -> return [a, b].join("\n            ") }
     .map { x -> """
@@ -692,7 +4038,7 @@ Channel.from(summary.collect{ [it.key, it.value] })
             $x
         </dl>
     """.stripIndent() }
-    .set { ch_workflow_summary }
+
 
 
 
@@ -706,34 +4052,8 @@ PARSE SOFTWARE VERSION NUMBERS
 */
 
 
-process get_software_versions {
-    publishDir "${params.outdir}/pipeline_info", mode: params.publish_dir_mode,
-        saveAs: { filename ->
-                      if (filename.indexOf(".csv") > 0) filename
-                      else null
-                }
-
-    output:
-    file 'software_versions_mqc.yaml' into ch_software_versions_yaml
-    file "software_versions.csv"
-
-    script:
-    """
-    echo $workflow.manifest.version > v_pipeline.txt
-    echo $workflow.nextflow.version > v_nextflow.txt
-    python --version > v_python.txt
-    R --version > v_r.txt
-    cutadapt --version > v_cutadapt.txt
-    fastqc --version > v_fastqc.txt
-    multiqc --version > v_multiqc.txt
-    STAR --version > v_star.txt
-    htseq-count . . --version > v_htseq.txt
-    samtools --version > v_samtools.txt
-    gffread --version > v_gffread.txt
-    salmon --version > v_salmon.txt
-    scrape_software_versions.py &> software_versions_mqc.yaml
-    """
-}
+get_software_versions()
+ch_software_versions_yaml = get_software_versions.out.out1
 
 
 /*
@@ -747,33 +4067,19 @@ Workflow - Processes
  * STEP 1 - Check if there are technical replicates - to plot scatter plots of technical replicates
  */
 
-if(params.mapping_statistics) {
+if(WorkflowSupport.enabled(params.mapping_statistics)) {
 
-	scatter_plots_set
-			.map { tag, file -> tag }
-			.set {scatter_plots}
+    scatter_plots = scatter_plots_set
+            .map { tag, file -> tag }
 
-	process check_replicates {
-	    tag "check_replicates"
 
-	    label 'process_high'
-
-	    input:
-	    val(sample_name) from scatter_plots.collect()
-	    
-	    output:
-	    stdout repl_scatter_plots_salmon_pathogen
-	    stdout repl_scatter_plots_salmon_host
-	    stdout repl_scatter_plots_salmon_alignment_host
-	    stdout repl_scatter_plots_salmon_alignment_pathogen
-	    stdout repl_scatter_plots_htseq_pathogen
-	    stdout repl_scatter_plots_htseq_host
-
-	    shell:
-	    '''
-	    python !{workflow.projectDir}/bin/check_replicates.py -s !{sample_name} 2>&1
-	    '''
-	}
+    check_replicates(scatter_plots.collect())
+    repl_scatter_plots_salmon_pathogen = check_replicates.out.out1.first()
+    repl_scatter_plots_salmon_host = check_replicates.out.out1.first()
+    repl_scatter_plots_salmon_alignment_host = check_replicates.out.out1.first()
+    repl_scatter_plots_salmon_alignment_pathogen = check_replicates.out.out1.first()
+    repl_scatter_plots_htseq_pathogen = check_replicates.out.out1.first()
+    repl_scatter_plots_htseq_host = check_replicates.out.out1.first()
 }
 
 
@@ -783,295 +4089,63 @@ if(params.mapping_statistics) {
  */
 
 //Uncompress Pathogen genome
-process uncompress_pathogen_fasta_genome {
-    tag "uncompress_pathogen_genome"
-    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-
-    label 'process_high'
-
-    input:
-    each file(f_ext) from genome_fasta_pathogen_to_unzip.collect()
-
-    output:
-    file "${base_name_file}.fasta" into genome_fasta_pathogen_to_combine
-    file "${base_name_file}.fasta" into genome_fasta_pathogen_ref_names
-    file "${base_name_file}.fasta" into genome_fasta_pathogen_to_transcriptome
-
-    shell:
-    ext_file = f_ext.getExtension()
-    base_name_file = f_ext.getBaseName()
-    if (ext_file == "fasta" | ext_file == "fa"){
-	    '''
-	    cp -n !{f_ext} !{base_name_file}.fasta
-	    '''
-    }else if(ext_file == "zip"){
-      old_base_name_file = base_name_file
-      base_name_file = old_base_name_file.replaceAll(/.fasta|.fa/,"")
-	    '''
-      gunzip -f -S .zip !{f_ext}
-	    cp -n !{old_base_name_file} !{base_name_file}.fasta
-	    '''
-    }else if(ext_file == "gz"){
-      old_base_name_file = base_name_file
-      base_name_file = old_base_name_file.replaceAll(/.fasta|.fa/,"")
-	    '''
-	    gunzip -f !{f_ext}
-	    cp -n !{old_base_name_file} !{base_name_file}.fasta
-	    '''
-    }else {
-      '''
-      echo "Your pathogen genome files appear to have the wrong extension. \n Currently, the pipeline only supports .fasta or .fa, or compressed files with .zip or .gz extensions."
-      '''
-    }
-}
+uncompress_pathogen_fasta_genome(genome_fasta_pathogen_to_unzip.collect())
+genome_fasta_pathogen_to_combine = uncompress_pathogen_fasta_genome.out.out1
+genome_fasta_pathogen_ref_names = uncompress_pathogen_fasta_genome.out.out1
+genome_fasta_pathogen_to_transcriptome = uncompress_pathogen_fasta_genome.out.out1
 
 
 //Uncompress Host genome
-process uncompress_host_fasta_genome {
-    tag "uncompress_host_genome"
-    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-
-    label 'process_high'
-
-    input:
-    file(f_ext) from genome_fasta_host_to_unzip
-
-    output:
-    file "${base_name_file}.fasta" into genome_fasta_host_to_combine
-    file "${base_name_file}.fasta" into genome_fasta_host_to_decoys
-    file "${base_name_file}.fasta" into genome_fasta_host_ref_names
-    file "${base_name_file}.fasta" into genome_fasta_host_to_transcriptome
-    file "${base_name_file}.fasta" into genome_fasta_host_to_transcriptome_tRNA
-
-    shell:
-    //Tests to see if the input files are compressed. 
-    //At this stage, only accepts fasta or .fa files, or .gz or .zip genome files.
-    ext_file = f_ext.getExtension()
-    base_name_file = f_ext.getBaseName()
-    if (ext_file == "fasta" | ext_file == "fa"){
-    	'''
-    	cp -n !{f_ext} !{base_name_file}.fasta
-    	'''
-    }else if(ext_file == "zip"){
-      old_base_name_file = base_name_file
-      base_name_file = old_base_name_file.replaceAll(/.fasta|.fa/,"")
-  	  '''
-  	  gunzip -f -S .zip !{f_ext}
-  	  cp -n !{old_base_name_file} !{base_name_file}.fasta
-  	  '''
-    }else if(ext_file == "gz"){
-      old_base_name_file = base_name_file
-      base_name_file = old_base_name_file.replaceAll(/.fasta|.fa/,"")
-	    '''
-	    gunzip -f !{f_ext}
-	    cp -n !{old_base_name_file} !{base_name_file}.fasta
-	    '''
-    }else {
-      '''
-      echo "Your host genome files appear to have the wrong extension. \n Currently, the pipeline only supports .fasta or .fa, or compressed files with .zip or .gz extensions."
-      '''
-    }
-}
+uncompress_host_fasta_genome(genome_fasta_host_to_unzip)
+genome_fasta_host_to_combine = uncompress_host_fasta_genome.out.out1.first()
+genome_fasta_host_to_decoys = uncompress_host_fasta_genome.out.out1.first()
+genome_fasta_host_ref_names = uncompress_host_fasta_genome.out.out1.first()
+genome_fasta_host_to_transcriptome = uncompress_host_fasta_genome.out.out1.first()
+genome_fasta_host_to_transcriptome_tRNA = uncompress_host_fasta_genome.out.out1.first()
 
 
 
 //Uncompress Pathogen GFF
-process uncompress_pathogen_gff {
-    tag "uncompress_pathogen_GFF"
-    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-
-    label 'process_high'
-
-    input:
-    file(f_ext) from pathogen_gff_to_unzip
-
-    output:
-    file "${base_name_file}.gff3" into gff_feature_quant_pathogen_salmon_alignment
-    file "${base_name_file}.gff3" into gff_pathogen_create_transcriptome
-    file "${base_name_file}.gff3" into gff_feature_quant_pathogen_htseq
-    file "${base_name_file}.gff3" into extract_annotations_pathogen_gff_htseq
-
-    shell:
-    //Tests to see if the input files are compressed. 
-    //At this stage, only accepts .gff or gff3, or .gz or .zip annotation files.
-    ext_file = f_ext.getExtension()
-    base_name_file = f_ext.getBaseName()
-
-    if (ext_file == "gff" | ext_file == "gff3"){
-      '''
-      cp -n !{f_ext} !{base_name_file}.gff3
-      '''
-    }else if(ext_file == "zip"){
-      '''
-      gunzip -f -S .zip !{f_ext}
-      cp -n !{base_name_file} !{base_name_file}.gff3
-      '''
-    }else if(ext_file == "gz"){
-      //if gff or gff3, need to save as .gff3
-      old_base_name_file = base_name_file
-      base_name_file = old_base_name_file.replaceAll(/.gff|.gff3/,"")
-      '''
-      gunzip -f !{f_ext}
-      cp -n !{old_base_name_file} !{base_name_file}.gff3
-      '''
-    }else {
-      '''
-      echo "Your pathogen GFF file appears to be in the wrong format or has the wrong extension. \n Currently, the pipeline only supports .gff or .gff3, or compressed files with .zip or .gz extensions."
-      '''
-    }
-}
+uncompress_pathogen_gff(pathogen_gff_to_unzip)
+gff_feature_quant_pathogen_salmon_alignment = uncompress_pathogen_gff.out.out1.first()
+gff_pathogen_create_transcriptome = uncompress_pathogen_gff.out.out1.first()
+gff_feature_quant_pathogen_htseq = uncompress_pathogen_gff.out.out1.first()
+extract_annotations_pathogen_gff_htseq = uncompress_pathogen_gff.out.out1.first()
 
 
 
 
 //Uncompress host GFF (no tRNA)
-process uncompress_host_gff {
-    tag "uncompress_host_GFF"
-    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-
-    label 'process_high'
-
-    input:
-    file(f_ext) from host_gff_to_unzip
-
-    output:
-    file "${base_name_file}.gff3" into gff_host_genome_star_salmon_change_atr
-    file "${base_name_file}.gff3" into gff_host_create_transcriptome
-    file "${base_name_file}.gff3" into gff_host_genome_htseq
-    file "${base_name_file}.gff3" into extract_annotations_host_gff_htseq
-    file "${base_name_file}.gff3" into gff_host_star_alignment_gff
-    file "${base_name_file}.gff3" into gff_host_star_htseq_alignment_gff
-    file "${base_name_file}.gff3" into genome_gff_star_index
-
-    shell:
-    //Tests to see if the input files are compressed. 
-    //At this stage, only accepts .gff or gff3, or .gz or .zip annotation files.
-    ext_file = f_ext.getExtension()
-    base_name_file = f_ext.getBaseName()
-
-    if (ext_file == "gff" | ext_file == "gff3"){
-      '''
-      cp -n !{f_ext} !{base_name_file}.gff3
-      '''
-    }else if(ext_file == "zip"){
-      '''
-      gunzip -f -S .zip !{f_ext}
-      cp -n !{base_name_file} !{base_name_file}.gff3
-      '''
-    }else if(ext_file == "gz"){
-      //if gff or gff3, need to save as .gff3
-      old_base_name_file = base_name_file
-      base_name_file = old_base_name_file.replaceAll(/.gff|.gff3/,"")
-      '''
-      gunzip -f !{f_ext}
-      cp -n !{old_base_name_file} !{base_name_file}.gff3
-      '''
-    }else {
-      '''
-      echo "Your host GFF file appears to be in the wrong format or has the wrong extension. \n Currently, the pipeline only supports .gff or .gff3, or compressed files with .zip or .gz extensions."
-      '''
-    }
-}
+uncompress_host_gff(host_gff_to_unzip)
+gff_host_genome_star_salmon_change_atr = uncompress_host_gff.out.out1.first()
+gff_host_create_transcriptome = uncompress_host_gff.out.out1.first()
+gff_host_genome_htseq = uncompress_host_gff.out.out1.first()
+extract_annotations_host_gff_htseq = uncompress_host_gff.out.out1.first()
+gff_host_star_alignment_gff = uncompress_host_gff.out.out1.first()
+gff_host_star_htseq_alignment_gff = uncompress_host_gff.out.out1.first()
+genome_gff_star_index = uncompress_host_gff.out.out1.first()
 
 
 
 
-if(params.gff_host_tRNA){
+if(resolved_gff_host_tRNA){
   //Uncompress host GFF (with tRNA)
-  process uncompress_host_gff_trna {
-      tag "uncompress_host_GFF_trna"
-      publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-
-      label 'process_high'
-
-      input:
-      file(f_ext) from host_gff_trna_to_unzip
-
-      output:
-      file "${base_name_file}.gff3" into gff_host_genome_star_salmon_change_atr
-      file "${base_name_file}.gff3" into gff_host_create_transcriptome
-      file "${base_name_file}.gff3" into combine_gff_host_genome_htseq
-      file "${base_name_file}.gff3" into gff_host_star_alignment_gff
-      file "${base_name_file}.gff3" into gff_host_star_htseq_alignment_gff
-      file "${base_name_file}.gff3" into genome_gff_star_index
-
-      shell:
-      //Tests to see if the input files are compressed. 
-      //At this stage, only accepts .gff or gff3, or .gz or .zip annotation files.
-      ext_file = f_ext.getExtension()
-      base_name_file = f_ext.getBaseName()
-
-      if (ext_file == "gff" | ext_file == "gff3"){
-        '''
-        cp -n !{f_ext} !{base_name_file}.gff3
-        '''
-      }else if(ext_file == "zip"){
-        '''
-        gunzip -f -S .zip !{f_ext}
-        cp -n !{base_name_file} !{base_name_file}.gff3
-        '''
-      }else if(ext_file == "gz"){
-        //if gff or gff3, need to save as .gff3
-        old_base_name_file = base_name_file
-        base_name_file = old_base_name_file.replaceAll(/.gff|.gff3/,"")
-        '''
-        gunzip -f !{f_ext}
-        cp -n !{old_base_name_file} !{base_name_file}.gff3
-        '''
-      }else {
-        '''
-        echo "Your host GFF file appears to be in the wrong format or has the wrong extension. \n Currently, the pipeline only supports .gff or .gff3, or compressed files with .zip or .gz extensions."
-        '''
-      }
-  }
+  uncompress_host_gff_trna(host_gff_trna_to_unzip)
+  gff_host_genome_star_salmon_change_atr = uncompress_host_gff_trna.out.out1.first()
+  gff_host_create_transcriptome = uncompress_host_gff_trna.out.out1.first()
+  combine_gff_host_genome_htseq = uncompress_host_gff_trna.out.out1.first()
+  gff_host_star_alignment_gff = uncompress_host_gff_trna.out.out1.first()
+  gff_host_star_htseq_alignment_gff = uncompress_host_gff_trna.out.out1.first()
+  genome_gff_star_index = uncompress_host_gff_trna.out.out1.first()
 
 
     //Uncompress host GFF (with tRNA)
-  process uncompress_host_gff_trna_file {
-      tag "uncompress_host_GFF_trna_file"
-      publishDir "${params.outdir}/references", mode: params.publish_dir_mode
+  uncompress_host_gff_trna_file(host_gff_trna_file_to_unzip)
+  change_attrubute_gff_host_tRNA_salmon_alignment = uncompress_host_gff_trna_file.out.out1.first()
+  gff_host_create_transcriptome_tRNA = uncompress_host_gff_trna_file.out.out1.first()
+  combine_gff_host_tRNA_htseq = uncompress_host_gff_trna_file.out.out1.first()
 
-      label 'process_high'
-
-      input:
-      file(f_ext) from host_gff_trna_file_to_unzip
-
-      output:
-      file "${base_name_file}.gff3" into change_attrubute_gff_host_tRNA_salmon_alignment
-      file "${base_name_file}.gff3" into gff_host_create_transcriptome_tRNA
-      file "${base_name_file}.gff3" into combine_gff_host_tRNA_htseq
-
-      shell:
-      //Tests to see if the input files are compressed. 
-      //At this stage, only accepts .gff or gff3, or .gz or .zip annotation files.
-      ext_file = f_ext.getExtension()
-      base_name_file = f_ext.getBaseName()
-
-      if (ext_file == "gff" | ext_file == "gff3"){
-        '''
-        cp -n !{f_ext} !{base_name_file}.gff3
-        '''
-      }else if(ext_file == "zip"){
-        '''
-        gunzip -f -S .zip !{f_ext}
-        cp -n !{base_name_file} !{base_name_file}.gff3
-        '''
-      }else if(ext_file == "gz"){
-        //if gff or gff3, need to save as .gff3
-        old_base_name_file = base_name_file
-        base_name_file = old_base_name_file.replaceAll(/.gff|.gff3/,"")
-        '''
-        gunzip -f !{f_ext}
-        cp -n !{old_base_name_file} !{base_name_file}.gff3
-        '''
-      }else {
-        '''
-        echo "Your host GFF tRNA file appears to be in the wrong format or has the wrong extension. \n Currently, the pipeline only supports .gff or .gff3, or compressed files with .zip or .gz extensions."
-        '''
-      }
-  }
-
-} // end of "if(params.gff_host_tRNA){"
+} // end of "if(resolved_gff_host_tRNA){"
 
 
 
@@ -1080,713 +4154,282 @@ if(params.gff_host_tRNA){
  * combine pathogen and host genome fasta files
  */
 
-process combine_pathogen_host_fasta_genome {
-    tag "combine_genome_fa_files"
-    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-    storeDir "${params.outdir}/references"
-
-    label 'process_high'
-
-    input:
-    file(host_fa) from genome_fasta_host_to_combine
-    file(pathogen_fa) from genome_fasta_pathogen_to_combine.collect()
-
-    output:
-    file "host_pathogen.fasta" into host_pathogen_fasta_index
-    file "host_pathogen.fasta" into host_pathogen_fasta_star_index
-    file "host_pathogen.fasta" into genome_fasta_file_host_pathogen_to_decoy_transcriptome
-
-    script:
-    """
-    cat $pathogen_fa $host_fa > host_pathogen.fasta
-    """
-}
+combine_pathogen_host_fasta_genome(genome_fasta_host_to_combine, genome_fasta_pathogen_to_combine.collect())
+host_pathogen_fasta_index = combine_pathogen_host_fasta_genome.out.out1.first()
+host_pathogen_fasta_star_index = combine_pathogen_host_fasta_genome.out.out1.first()
+genome_fasta_file_host_pathogen_to_decoy_transcriptome = combine_pathogen_host_fasta_genome.out.out1.first()
 
 
-if(params.run_htseq_uniquely_mapped) {
+if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)) {
 
-	/*
-	 * combine host genome and tRNA gff files
-	 */
+    /*
+     * combine host genome and tRNA gff files
+     */
 
-	if(params.gff_host_tRNA){
-		process combine_host_genome_tRNA_gff_files_htseq {
-		    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/references"
-		    tag "comb_host_genome_tRNA_gff"
-		    
-		    label 'process_high'
-
-		    input:
-		    file(host_gff_genome) from combine_gff_host_genome_htseq
-		    file(host_gff_tRNA) from combine_gff_host_tRNA_htseq
-
-		    output:
-		    file "${outfile_name}" into gff_host_genome_htseq
-		    file "${outfile_name}" into extract_annotations_host_gff_htseq
-
-		    script:
-		    outfile_name = host_gff_genome[0].toString().replaceAll(/.gff3|.gff/,"_with_tRNA.gff3")
-		    """
-		    cat $host_gff_genome $host_gff_tRNA > ${outfile_name}
-		    """
-		}
-	}
+    if(resolved_gff_host_tRNA){
+        combine_host_genome_tRNA_gff_files_htseq(combine_gff_host_genome_htseq, combine_gff_host_tRNA_htseq)
+        gff_host_genome_htseq = combine_host_genome_tRNA_gff_files_htseq.out.out1.first()
+        extract_annotations_host_gff_htseq = combine_host_genome_tRNA_gff_files_htseq.out.out1.first()
+    }
 
 
-	/*
-	 * Replace gene features (3rd column of gff) with 'quant' in host gff 
-	 */
+    /*
+     * Replace gene features (3rd column of gff) with 'quant' in host gff
+     */
 
-	process replace_gene_feature_gff_host_htseq {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-	    tag "repl_gene_feature_gff_host"
-
-	    label 'process_high'
-
-	    input:
-	    file(gff) from gff_host_genome_htseq
-	    val(features) from gene_feature_to_quantify_host
-
-	    output:
-	    file "${outfile_name}" into combine_gff_host 
-	    file "${outfile_name}" into gff_host_to_TPM 
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_quant_feature.gff3")
-	    """
-	    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
-	    """
-	}
+    replace_gene_feature_gff_host_htseq(gff_host_genome_htseq, gene_feature_to_quantify_host)
+    combine_gff_host = replace_gene_feature_gff_host_htseq.out.out1.first()
+    gff_host_to_TPM = replace_gene_feature_gff_host_htseq.out.out1.first()
 
 
-	/*
-	 * Replace gene features (3rd column of gff) with 'quant' in pathogen gff 
-	 */
+    /*
+     * Replace gene features (3rd column of gff) with 'quant' in pathogen gff
+     */
 
-	process replace_gene_feature_gff_pathogen_htseq {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-	    tag "repl_gene_feature_gff_pathogen"
-
-	    label 'process_high'
-
-	    input:
-	    file(gff) from gff_feature_quant_pathogen_htseq
-	    val(features) from gene_feature_to_quantify_pathogen
-
-	    output:
-	    file "${outfile_name}" into to_replace_gff_attribute
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_quant_feature.gff3")
-	    """
-	    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
-	    """
-	}
+    replace_gene_feature_gff_pathogen_htseq(gff_feature_quant_pathogen_htseq, gene_feature_to_quantify_pathogen)
+    to_replace_gff_attribute = replace_gene_feature_gff_pathogen_htseq.out.out1.first()
 
 
-	/*
-	 * Replace pathogen gene attribute in 9th column of pathogen gff with host attribute
-	 */
+    /*
+     * Replace pathogen gene attribute in 9th column of pathogen gff with host attribute
+     */
 
-	process replace_attribute_pathogen_gff_htseq {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-	    tag "repl_attribute_pathogen_gff"
-
-	    label 'process_high'
-
-	    input:
-	    file(gff) from to_replace_gff_attribute
-	    val(host_attribute) from host_gff_attribute_to_pathogen
-	    val(pathogen_attribute) from pathogen_gff_attribute
-
-	    output:
-	    file "${outfile_name}" into combine_gff_pathogen
-	    file "${outfile_name}" into gff_pathogen_to_TPM
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_new_attribute.gff3")
-	    """
-	    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} $host_attribute $pathogen_attribute
-	    """
-	}
+    replace_attribute_pathogen_gff_htseq(to_replace_gff_attribute, host_gff_attribute_to_pathogen, pathogen_gff_attribute)
+    combine_gff_pathogen = replace_attribute_pathogen_gff_htseq.out.out1.first()
+    gff_pathogen_to_TPM = replace_attribute_pathogen_gff_htseq.out.out1.first()
 
 
-	/*
-	 * combine pathogen and host genome gff files
-	 */
+    /*
+     * combine pathogen and host genome gff files
+     */
 
-	process combine_pathogen_host_gff_files_htseq {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode 
-	    storeDir "${params.outdir}/references"
-	    tag "comb_pathogen_host_gff_files"
-
-	    label 'process_high'
-	 
-	    input:
-	    file(host_gff) from combine_gff_host
-	    file(pathogen_gff_genome) from combine_gff_pathogen
-
-	    output:
-	    file "host_pathogen_htseq.gff" into quantification_gff_u_m
-
-	    script:
-	    """
-	    cat $pathogen_gff_genome $host_gff > host_pathogen_htseq.gff
-	    """
-	}
+    combine_pathogen_host_gff_files_htseq(combine_gff_host, combine_gff_pathogen)
+    quantification_gff_u_m = combine_pathogen_host_gff_files_htseq.out.out1.first()
 
 
-	/*
-	* extract annotations from pathogen gff files - for RNA class statistics and to merge with quantification results
-	*/
+    /*
+    * extract annotations from pathogen gff files - for RNA class statistics and to merge with quantification results
+    */
 
-	process extract_annotations_pathogen_htseq {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-	    tag "extract_annotations_pathogen"
-
-	    label 'process_high'
-
-	    input:
-	    file gff from extract_annotations_pathogen_gff_htseq
-	    val(features) from gene_feature_to_extract_annotations_pathongen_htseq
-	    val(pathogen_attribute) from pathogen_gff_attribute_to_extract_annotations_htseq
-
-	    output:
-	    file "${outfile_name}*_htseq.tsv" into pathogen_annotations_RNA_class_stats_htseq
-	    file "${outfile_name}*_htseq.tsv" into annotation_pathogen_combine_quant_htseq_u_m
-	    file "${outfile_name}*_htseq.tsv" into annotation_pathogen_split_quant_htseq
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"")
-	    """
-	    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f $features -a $pathogen_attribute -org pathogen -q_tool htseq -o ${outfile_name}
-	    """
-	}
+    extract_annotations_pathogen_htseq(extract_annotations_pathogen_gff_htseq, gene_feature_to_extract_annotations_pathongen_htseq, pathogen_gff_attribute_to_extract_annotations_htseq)
+    pathogen_annotations_RNA_class_stats_htseq = extract_annotations_pathogen_htseq.out.out1.first()
+    annotation_pathogen_combine_quant_htseq_u_m = extract_annotations_pathogen_htseq.out.out1.first()
+    annotation_pathogen_split_quant_htseq = extract_annotations_pathogen_htseq.out.out1.first()
 
 
-	/*
-	* extract annotations from host gff files - for RNA class statistics and to merge with quantification results
-	*/
+    /*
+    * extract annotations from host gff files - for RNA class statistics and to merge with quantification results
+    */
 
-	process extract_annotations_host_htseq {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-	    tag "extract_annotations_host"
-
-	    label 'process_high'
-
-	    input:
-	    file gff from extract_annotations_host_gff_htseq
-	    val(features) from gene_feature_to_extract_annotations_host_htseq
-	    val(host_attribute) from host_gff_attribute_to_extract_annotations_htseq
-
-	    output:
-	    file "${outfile_name}*_htseq.tsv" into host_annotations_RNA_class_stats_htseq
-	    file "${outfile_name}*_htseq.tsv" into annotation_host_combine_quant_htseq
-	    file "${outfile_name}*_htseq.tsv" into annotation_host_split_quant_htseq
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"")
-	    """
-	    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f $features -a $host_attribute -org host -q_tool htseq -o ${outfile_name}
-	    """
-	}
+    extract_annotations_host_htseq(extract_annotations_host_gff_htseq, gene_feature_to_extract_annotations_host_htseq, host_gff_attribute_to_extract_annotations_htseq)
+    host_annotations_RNA_class_stats_htseq = extract_annotations_host_htseq.out.out1.first()
+    annotation_host_combine_quant_htseq = extract_annotations_host_htseq.out.out1.first()
+    annotation_host_split_quant_htseq = extract_annotations_host_htseq.out.out1.first()
 }
 
 
 
-if(params.run_star | params.run_salmon_alignment_based_mode) {
+if(WorkflowSupport.enabled(params.run_star) || WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)) {
 
-	if(params.mapping_statistics) {
-	
-		/*
-		* extract reference names from host genome fasta files - for mapping stats
-		*/
+    if(WorkflowSupport.enabled(params.mapping_statistics)) {
 
-		process extract_reference_names_host_star {
-		    publishDir "${params.outdir}/references", mode: params.publish_dir_mode 
-		    storeDir "${params.outdir}/references"
-		    tag "extract_ref_names_host_star"
+        /*
+        * extract reference names from host genome fasta files - for mapping stats
+        */
 
-		    label 'process_high'
-
-		    input:
-		    file(host_fa) from genome_fasta_host_ref_names
-
-		    output:
-		    file "reference_host_names.txt" into reference_host_names_uniquelymapped 
-		    file "reference_host_names.txt" into reference_host_names_crossmapped_find
-		    file "reference_host_names.txt" into reference_host_names_multimapped
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/extract_reference_names_from_fasta_files.sh reference_host_names.txt $host_fa
-		    """
-		}
+        extract_reference_names_host_star(genome_fasta_host_ref_names)
+        reference_host_names_uniquelymapped = extract_reference_names_host_star.out.out1.first()
+        reference_host_names_crossmapped_find = extract_reference_names_host_star.out.out1.first()
+        reference_host_names_multimapped = extract_reference_names_host_star.out.out1.first()
 
 
 
-		/*
-		* extract reference names from pathogen genome fasta files - for mapping stats
-		*/
+        /*
+        * extract reference names from pathogen genome fasta files - for mapping stats
+        */
 
-		process extract_reference_names_pathogen_star {
-		    publishDir "${params.outdir}/references", mode: params.publish_dir_mode 
-		    storeDir "${params.outdir}/references"
-		    tag "extract_ref_names_pathgn_star"
-
-		    label 'process_high'
-
-		    input:
-		    file(pathogen_fa) from genome_fasta_pathogen_ref_names.collect()
-
-		    output:
-		    file "reference_pathogen_names.txt" into reference_pathogen_names_uniquelymapped
-		    file "reference_pathogen_names.txt" into reference_pathogen_crossmapped_find
-		    file "reference_pathogen_names.txt" into reference_pathogen_names_multimapped
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/extract_reference_names_from_fasta_files.sh reference_pathogen_names.txt $pathogen_fa
-		    """
-		}
-	}
+        extract_reference_names_pathogen_star(genome_fasta_pathogen_ref_names.collect())
+        reference_pathogen_names_uniquelymapped = extract_reference_names_pathogen_star.out.out1.first()
+        reference_pathogen_crossmapped_find = extract_reference_names_pathogen_star.out.out1.first()
+        reference_pathogen_names_multimapped = extract_reference_names_pathogen_star.out.out1.first()
+    }
 }
 
 
 
-if(params.run_salmon_selective_alignment | params.run_salmon_alignment_based_mode) {
+if(WorkflowSupport.enabled(params.run_salmon_selective_alignment) || WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)) {
 
 
-	/*
-	 * Replace 'Parent' gene attribute in 9th column of host gff with 'parent'
-	 */
+    /*
+     * Replace 'Parent' gene attribute in 9th column of host gff with 'parent'
+     */
 
-	process replace_attribute_host_genome_gff_star_salmon {
-	    tag "repl_attribute_host_genome_gff"
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
+    replace_attribute_host_genome_gff_star_salmon(gff_host_genome_star_salmon_change_atr)
+    combine_gff_host_genome_star_salmon = replace_attribute_host_genome_gff_star_salmon.out.out1.first()
 
-	    label 'process_high'
 
-	    input:
-	    file(gff) from gff_host_genome_star_salmon_change_atr
 
-	    output:
-	    file "${outfile_name}" into combine_gff_host_genome_star_salmon
 
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_parent_attribute.gff3")
+    if(resolved_gff_host_tRNA){
 
-	    """
-	    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} parent Parent
-	    """
-	}
+        /*
+         * Replace gene attribute in 9th column of host tRNA gff with 'parent'
+         */
 
+        replace_attribute_host_tRNA_gff_star_salmon(change_attrubute_gff_host_tRNA_salmon_alignment, host_gff_attribute_salmon_alignment_tRNA)
+        combine_host_gffs = replace_attribute_host_tRNA_gff_star_salmon.out.out1.first()
 
+        /*
+         * Combine tRNA gff file with genome host gff
+          */
 
+        combine_host_genome_tRNA_gff_star_salmon(combine_gff_host_genome_star_salmon, combine_host_gffs)
+        gff_host_tRNA_genome_salmon_alignment = combine_host_genome_tRNA_gff_star_salmon.out.out1.first()
+    }
 
-	if(params.gff_host_tRNA){
+    gff_host_genome_salmon_alignment = resolved_gff_host_tRNA ? gff_host_tRNA_genome_salmon_alignment : combine_gff_host_genome_star_salmon
 
-		/*
-		 * Replace gene attribute in 9th column of host tRNA gff with 'parent'
-		 */
 
-		process replace_attribute_host_tRNA_gff_star_salmon {
-		    tag "repl_attribute_host_tRNA_gff"
-		    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/references"
+    /*
+     * Replace gene features (3rd column of gff) with 'quant' in host gff
+     */
 
-		    label 'process_high'
+    replace_gene_feature_gff_host_salmon(gff_host_genome_salmon_alignment, gene_feature_gff_host_salmon_alignment)
+    combine_gff_host_salmon_alignment = replace_gene_feature_gff_host_salmon.out.out1.first()
+    extract_annotations_host_gff_salmon = replace_gene_feature_gff_host_salmon.out.out1.first()
 
-		    input:
-		    file(gff) from change_attrubute_gff_host_tRNA_salmon_alignment
-		    val(host_attribute) from host_gff_attribute_salmon_alignment_tRNA
 
-		    output:
-		    file "${outfile_name}" into combine_host_gffs
+    /*
+     * Replace gene attribute in 9th column of pathogen gff with 'parent'
+     */
 
-		    script:
-		    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_parent_attribute.gff3")
-		    """
-		    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} parent $host_attribute
-		    """
-		}
+    replace_attribute_pathogen_gff_star_salmon(gff_feature_quant_pathogen_salmon_alignment, pathogen_gff_attribute_salmon_alignment)
+    to_replace_gff_feature_salmon_alignment = replace_attribute_pathogen_gff_star_salmon.out.out1.first()
+    extract_annotations_pathogen_gff_salmon = replace_attribute_pathogen_gff_star_salmon.out.out1.first()
 
-		/*
-		 * Combine tRNA gff file with genome host gff 
-	 	 */
 
-		process combine_host_genome_tRNA_gff_star_salmon {
-		    tag "comb_host_genome_tRNA_gff"
-		    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/references"
-		    
-		    label 'process_high'
+    /*
+     * Extract annotations from pathogen gff file - for RNA class statistics and to merge with quantification results
+     */
 
-		    input:
-		    file(host_gff_genome) from combine_gff_host_genome_star_salmon
-		    file(host_gff_tRNA) from combine_host_gffs
+    extract_annotations_pathogen_salmon(extract_annotations_pathogen_gff_salmon, gene_feature_to_extract_annotations_pathogen)
+    pathogen_annotations_RNA_class_stats = extract_annotations_pathogen_salmon.out.out1.first()
+    pathogen_annotations_RNA_class_stats_salmon_alignment = extract_annotations_pathogen_salmon.out.out1.first()
+    annotation_pathogen_combine_quant = extract_annotations_pathogen_salmon.out.out1.first()
+    annotation_pathogen_combine_quant_salmon_alignment_based = extract_annotations_pathogen_salmon.out.out1.first()
 
-		    output:
-		    file "${outfile_name}" into gff_host_tRNA_genome_salmon_alignment
 
-		    script:
-		    outfile_name = host_gff_genome[0].toString().replaceAll(/.gff3|.gff/,"_with_tRNA_STAR_salmon.gff3")
-		    """
-		    cat $host_gff_genome $host_gff_tRNA > ${outfile_name}
-		    """
-		}
-	}
+    /*
+     * Extract annotations from host gff file - for RNA class statistics and to merge with quantification results
+     */
 
-	gff_host_genome_salmon_alignment = params.gff_host_tRNA ? gff_host_tRNA_genome_salmon_alignment : combine_gff_host_genome_star_salmon
+    extract_annotations_host_salmon(extract_annotations_host_gff_salmon)
+    host_annotations_RNA_class_stats = extract_annotations_host_salmon.out.out1.first()
+    host_annotations_RNA_class_stats_salmon_alignment = extract_annotations_host_salmon.out.out1.first()
+    tximport_annotations = extract_annotations_host_salmon.out.out1.first()
+    host_annotations_uniq_ambig = extract_annotations_host_salmon.out.out1.first()
+    tximport_annotations_salmon_alignment = extract_annotations_host_salmon.out.out1.first()
+    host_annotations_uniq_ambig_AB = extract_annotations_host_salmon.out.out1.first()
+    annotation_host_combine_quant = extract_annotations_host_salmon.out.out1.first()
+    annotation_host_combine_quant_salmon_alignment_based = extract_annotations_host_salmon.out.out1.first()
+    annotation_host_combine_quant_gene_level_salmon = extract_annotations_host_salmon.out.out1.first()
+    annotation_host_combine_quant_gene_level_salmon_alignment = extract_annotations_host_salmon.out.out1.first()
 
 
-	/*
-	 * Replace gene features (3rd column of gff) with 'quant' in host gff 
-	 */
 
-	process replace_gene_feature_gff_host_salmon {
-	    tag "repl_gene_feature_gff_host"
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
+    if(!WorkflowSupport.enabled(params.read_transcriptome_fasta_host_from_file)){
 
-	    label 'process_high'
+        /*
+         * create host transcriptome fasta file
+         */
 
-	    input:
-	    file(gff) from gff_host_genome_salmon_alignment
-	    val(features) from gene_feature_gff_host_salmon_alignment
-
-	    output:
-	    file "${outfile_name}" into combine_gff_host_salmon_alignment
-	    file "${outfile_name}" into extract_annotations_host_gff_salmon
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_quant_feature_salmon_alignment.gff3")
-	    """
-	    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
-	    """
-	}
+        create_transcriptome_fasta_host(gff_host_create_transcriptome, genome_fasta_host_to_transcriptome)
+        host_transcriptome = create_transcriptome_fasta_host.out.out1.first()
+        transcriptome_host_to_split_table_salmon_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
+        transcriptome_host_to_split_table_salmon_alignment_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
+        transcriptome_host_to_split_q_table_salmon_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
+        transcriptome_host_to_split_q_table_salmon_alignment_based_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
+        host_transcriptome_to_combine_host = create_transcriptome_fasta_host.out.out1.first()
+        transcriptome_fasta_host_ref_names_without_tRNA = create_transcriptome_fasta_host.out.out1.first()
 
 
-	/*
-	 * Replace gene attribute in 9th column of pathogen gff with 'parent'
-	 */
+        if(resolved_gff_host_tRNA){
 
-	process replace_attribute_pathogen_gff_star_salmon {
-	    tag "repl_attribute_pathogen_gff"
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-
-	    label 'process_high'
-
-	    input:
-	    file(gff) from gff_feature_quant_pathogen_salmon_alignment
-	    val(pathogen_attribute) from pathogen_gff_attribute_salmon_alignment
-
-	    output:
-	    file "${outfile_name}" into to_replace_gff_feature_salmon_alignment
-	    file "${outfile_name}" into extract_annotations_pathogen_gff_salmon
-
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_parent_attribute.gff3")
-	    """
-	    $workflow.projectDir/bin/replace_attribute_gff.sh $gff ${outfile_name} parent $pathogen_attribute
-	    """
-	}
-
-
-	/*
-	 * Extract annotations from pathogen gff file - for RNA class statistics and to merge with quantification results
-	 */
-
-	process extract_annotations_pathogen_salmon {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-	    tag "extract_gff_annots_pathogen"
-
-	    label 'process_high'
-
-	    input:
-	    file gff from extract_annotations_pathogen_gff_salmon
-	    val(features) from gene_feature_to_extract_annotations_pathogen
-
-	    output:
-	    file "${outfile_name}*_salmon.tsv" into pathogen_annotations_RNA_class_stats
-	    file "${outfile_name}*_salmon.tsv" into pathogen_annotations_RNA_class_stats_salmon_alignment
-	    file "${outfile_name}*_salmon.tsv" into annotation_pathogen_combine_quant
-	    file "${outfile_name}*_salmon.tsv" into annotation_pathogen_combine_quant_salmon_alignment_based
-
-	    script:
-	    outfile_name = "pathogen_gff_annotations"
-	    """
-	    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f $features -a parent -org pathogen -q_tool salmon -o ${outfile_name}
-	    """
-	}
-
-
-	/*
-	 * Extract annotations from host gff file - for RNA class statistics and to merge with quantification results
-	 */
-
-	process extract_annotations_host_salmon {
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-	    tag "extract_gff_annots_host"
-
-	    label 'process_high'
-
-	    input:
-	    file gff from extract_annotations_host_gff_salmon
-
-	    output:
-	    file "${outfile_name}*_salmon.tsv" into host_annotations_RNA_class_stats
-	    file "${outfile_name}*_salmon.tsv" into host_annotations_RNA_class_stats_salmon_alignment
-	    file "${outfile_name}*_salmon.tsv" into tximport_annotations
-	    file "${outfile_name}*_salmon.tsv" into host_annotations_uniq_ambig
-            file "${outfile_name}*_salmon.tsv" into tximport_annotations_salmon_alignment
-	    file "${outfile_name}*_salmon.tsv" into host_annotations_uniq_ambig_AB
-	    file "${outfile_name}*_salmon.tsv" into annotation_host_combine_quant
-	    file "${outfile_name}*_salmon.tsv" into annotation_host_combine_quant_salmon_alignment_based
-	    file "${outfile_name}*_salmon.tsv" into annotation_host_combine_quant_gene_level_salmon
-	    file "${outfile_name}*_salmon.tsv" into annotation_host_combine_quant_gene_level_salmon_alignment
-
-	    script:
-	    outfile_name = "host_gff_annotations"
-	    """
-	    python $workflow.projectDir/bin/extract_annotations_from_gff.py -gff $gff -f quant -a parent -org host -q_tool salmon -o ${outfile_name}
-	    """
-	}
-
-
-
-	if(!params.read_transcriptome_fasta_host_from_file){
-
-		/*
-		 * create host transcriptome fasta file 
-		 */
-
-		process create_transcriptome_fasta_host {
-		    tag "create_transcripts_host"
-		    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/references"
-
-		    label 'process_high'
-
-		    input:
-		    file(gff) from gff_host_create_transcriptome
-		    file(host_fa) from genome_fasta_host_to_transcriptome
-
-		    output:
-		    file "${outfile_name}" into host_transcriptome
-		    file "${outfile_name}" into transcriptome_host_to_split_table_salmon_without_tRNA
-		    file "${outfile_name}" into transcriptome_host_to_split_table_salmon_alignment_without_tRNA
-		    file "${outfile_name}" into transcriptome_host_to_split_q_table_salmon_without_tRNA
-		    file "${outfile_name}" into transcriptome_host_to_split_q_table_salmon_alignment_based_without_tRNA
-		    file "${outfile_name}" into host_transcriptome_to_combine_host
-		    file "${outfile_name}" into transcriptome_fasta_host_ref_names_without_tRNA
-
-		    script:
-		    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_transcriptome.fasta")
-		    """
-		    gffread -w $outfile_name -g $host_fa $gff
-		    """
-	}
-	
-
-		if(params.gff_host_tRNA){
-
-			/*
-			 * Create host tRNA transcriptome fasta file 
-			 */
-
-			process create_transcriptome_fasta_host_tRNA {
-			    tag "create_transcripts_tRNA_host"
-			    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-			    storeDir "${params.outdir}/references"
-
-			    label 'process_high'
-
-			    input:
-			    file(gff) from gff_host_create_transcriptome_tRNA
-			    file(host_fa) from genome_fasta_host_to_transcriptome_tRNA
-			    val(features) from gene_feature_gff_to_create_transcriptome_host_salmon
-			    val(attribute) from gene_attribute_gff_to_create_transcriptome_host_salmon
-
-			    output:
-			    file "${outfile_name}" into host_transcriptome_to_combine_tRNA
-
-			    script:
-			    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_transcriptome.fasta")
-			    """
-			    python $workflow.projectDir/bin/gff_to_fasta_transcriptome.py -fasta $host_fa -gff $gff  -f $features -a $attribute -o $outfile_name
-			    """
-			}
-			
-			/*
-			 * Combine host genome transcriptome with tRNA transcriptome
-			 */
-
-			process combine_host_fasta_transcriptomes {
-			    tag "comb_host_fa_tRNA_transcripts"
-			    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-			    storeDir "${params.outdir}/references"
-
-			    label 'process_high'
-
-			    input:
-			    file(host_tr_fa) from host_transcriptome_to_combine_host
-			    file(host_tRNA_tr_fa) from host_transcriptome_to_combine_tRNA
-
-			    output:
-			    file "host_transcriptome.fasta" into host_transcriptome_genome_tRNA
-                            file "host_transcriptome.fasta" into transcriptome_host_to_split_table_salmon_with_tRNA
-                            file "host_transcriptome.fasta" into transcriptome_host_to_split_table_salmon_alignment_with_tRNA
-                            file "host_transcriptome.fasta" into transcriptome_host_to_split_q_table_salmon_with_tRNA
-                            file "host_transcriptome.fasta" into transcriptome_host_to_split_q_table_salmon_alignment_based_with_tRNA
-                            file "host_transcriptome.fasta" into transcriptome_fasta_host_ref_names_with_tRNA
-
- 			    script:
-			    """
-			    cat $host_tr_fa $host_tRNA_tr_fa > host_transcriptome.fasta
-			    """
-			}
-		}
-
-	host_transcriptome_to_combine = params.gff_host_tRNA ? host_transcriptome_genome_tRNA : host_transcriptome
-	transcriptome_host_to_split_q_table_salmon = params.gff_host_tRNA ? transcriptome_host_to_split_q_table_salmon_with_tRNA : transcriptome_host_to_split_q_table_salmon_without_tRNA
-	transcriptome_host_to_split_table_salmon = params.gff_host_tRNA ? transcriptome_host_to_split_table_salmon_with_tRNA : transcriptome_host_to_split_table_salmon_without_tRNA
-	transcriptome_host_to_split_q_table_salmon_alignment_based = params.gff_host_tRNA ? transcriptome_host_to_split_q_table_salmon_alignment_based_with_tRNA : transcriptome_host_to_split_q_table_salmon_alignment_based_without_tRNA
-	transcriptome_host_to_split_table_salmon_alignment = params.gff_host_tRNA ? transcriptome_host_to_split_table_salmon_alignment_with_tRNA : transcriptome_host_to_split_table_salmon_alignment_without_tRNA
-	transcriptome_fasta_host_ref_names = params.gff_host_tRNA ? transcriptome_fasta_host_ref_names_with_tRNA : transcriptome_fasta_host_ref_names_without_tRNA
+            /*
+             * Create host tRNA transcriptome fasta file
+             */
+
+            create_transcriptome_fasta_host_tRNA(gff_host_create_transcriptome_tRNA, genome_fasta_host_to_transcriptome_tRNA, gene_feature_gff_to_create_transcriptome_host_salmon, gene_attribute_gff_to_create_transcriptome_host_salmon)
+            host_transcriptome_to_combine_tRNA = create_transcriptome_fasta_host_tRNA.out.out1.first()
+
+            /*
+             * Combine host genome transcriptome with tRNA transcriptome
+             */
+
+            combine_host_fasta_transcriptomes(host_transcriptome_to_combine_host, host_transcriptome_to_combine_tRNA)
+            host_transcriptome_genome_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
+            transcriptome_host_to_split_table_salmon_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
+            transcriptome_host_to_split_table_salmon_alignment_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
+            transcriptome_host_to_split_q_table_salmon_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
+            transcriptome_host_to_split_q_table_salmon_alignment_based_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
+            transcriptome_fasta_host_ref_names_with_tRNA = combine_host_fasta_transcriptomes.out.out1.first()
+        }
+
+    host_transcriptome_to_combine = resolved_gff_host_tRNA ? host_transcriptome_genome_tRNA : host_transcriptome
+    transcriptome_host_to_split_q_table_salmon = resolved_gff_host_tRNA ? transcriptome_host_to_split_q_table_salmon_with_tRNA : transcriptome_host_to_split_q_table_salmon_without_tRNA
+    transcriptome_host_to_split_table_salmon = resolved_gff_host_tRNA ? transcriptome_host_to_split_table_salmon_with_tRNA : transcriptome_host_to_split_table_salmon_without_tRNA
+    transcriptome_host_to_split_q_table_salmon_alignment_based = resolved_gff_host_tRNA ? transcriptome_host_to_split_q_table_salmon_alignment_based_with_tRNA : transcriptome_host_to_split_q_table_salmon_alignment_based_without_tRNA
+    transcriptome_host_to_split_table_salmon_alignment = resolved_gff_host_tRNA ? transcriptome_host_to_split_table_salmon_alignment_with_tRNA : transcriptome_host_to_split_table_salmon_alignment_without_tRNA
+    transcriptome_fasta_host_ref_names = resolved_gff_host_tRNA ? transcriptome_fasta_host_ref_names_with_tRNA : transcriptome_fasta_host_ref_names_without_tRNA
 }
 
 
 
-	if(!params.read_transcriptome_fasta_pathogen_from_file){
+    if(!WorkflowSupport.enabled(params.read_transcriptome_fasta_pathogen_from_file)){
 
-		/*
-		 * create pathogen transcriptome fasta file
-		 */
+        /*
+         * create pathogen transcriptome fasta file
+         */
 
-		process create_transcriptome_fasta_pathogen {
-		    tag "create_transcripts_fa_pathogen"
-		    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/references"
-
-		    label 'main'
-		    label 'process_high'
-
-		    input:
-		    file(gff) from gff_pathogen_create_transcriptome
-		    file(pathogen_fa) from genome_fasta_pathogen_to_transcriptome.collect()
-		    val(features) from gene_feature_gff_to_create_transcriptome_pathogen_salmon
-		    val(attribute) from gene_attribute_gff_to_create_transcriptome_pathogen_salmon
-
-		    output:
-		    file "${outfile_name}" into pathogen_transcriptome_to_combine
-		    file "${outfile_name}" into transcriptome_pathogen_to_split_table_salmon
-		    file "${outfile_name}" into transcriptome_pathogen_to_split_table_salmon_alignment
-		    file "${outfile_name}" into transcriptome_pathogen_to_split_q_table_salmon
-		    file "${outfile_name}" into transcriptome_pathogen_to_split_q_table_salmon_alignment_based
-		    file "${outfile_name}" into transcriptome_fasta_pathogen_ref_names
-
-		    script:
-		    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_transcriptome.fasta")
-		    """
-		    python $workflow.projectDir/bin/gff_to_fasta_transcriptome.py -fasta $pathogen_fa -gff $gff -f $features -a $attribute  -o $outfile_name
-		    """
-		}
-	}
+        create_transcriptome_fasta_pathogen(gff_pathogen_create_transcriptome, genome_fasta_pathogen_to_transcriptome.collect(), gene_feature_gff_to_create_transcriptome_pathogen_salmon, gene_attribute_gff_to_create_transcriptome_pathogen_salmon)
+        pathogen_transcriptome_to_combine = create_transcriptome_fasta_pathogen.out.out1.first()
+        transcriptome_pathogen_to_split_table_salmon = create_transcriptome_fasta_pathogen.out.out1.first()
+        transcriptome_pathogen_to_split_table_salmon_alignment = create_transcriptome_fasta_pathogen.out.out1.first()
+        transcriptome_pathogen_to_split_q_table_salmon = create_transcriptome_fasta_pathogen.out.out1.first()
+        transcriptome_pathogen_to_split_q_table_salmon_alignment_based = create_transcriptome_fasta_pathogen.out.out1.first()
+        transcriptome_fasta_pathogen_ref_names = create_transcriptome_fasta_pathogen.out.out1.first()
+    }
 
 
-	/*
-	 * combine pathogen and host transcriptome fasta files
-	 */
+    /*
+     * combine pathogen and host transcriptome fasta files
+     */
 
 
-	process combine_pathogen_host_fasta_transcriptome {
-	    tag "comb_pathogen_host_transcripts"
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-
-	    label 'process_high'
-
-	    input:
-	    file(host_tr_fa) from host_transcriptome_to_combine
-	    file(pathogen_tr_fa) from pathogen_transcriptome_to_combine
-
-	    output:
-	    file "host_pathogen_transcriptome.fasta" into transcriptome_fasta_file_host_pathogen_to_decoy_transcriptome
-	    file "host_pathogen_transcriptome.fasta" into transcriptome_salmon_alignment_based_mode
-
-	    script:
-	    """
-	    cat $pathogen_tr_fa $host_tr_fa > host_pathogen_transcriptome.fasta
-	    """
-	}
+    combine_pathogen_host_fasta_transcriptome(host_transcriptome_to_combine, pathogen_transcriptome_to_combine)
+    transcriptome_fasta_file_host_pathogen_to_decoy_transcriptome = combine_pathogen_host_fasta_transcriptome.out.out1.first()
+    transcriptome_salmon_alignment_based_mode = combine_pathogen_host_fasta_transcriptome.out.out1.first()
 
 }
 
 
-if(params.run_salmon_alignment_based_mode){
+if(WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)){
 
-	/*
-	 * Replace gene features (3rd column of gff) with 'quant' in pathogen gff 
-	 */
+    /*
+     * Replace gene features (3rd column of gff) with 'quant' in pathogen gff
+     */
 
-	process replace_gene_feature_gff_pathogen_salmon {
-	    tag "repl_gene_feature_gff_pathogen"
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-
-	    label 'process_high'
-
-	    input:
-	    file(gff) from to_replace_gff_feature_salmon_alignment
-	    val(features) from gene_feature_to_quantify_pathogen_salmon_alignment
-
-	    output:
-	    file "${outfile_name}" into combine_gff_pathogen_salmon_alignment
-
-	    script:
-	    outfile_name = gff[0].toString().replaceAll(/.gff3|.gff/,"_quant_feature_salmon_alignment.gff3")
-	    """
-	    $workflow.projectDir/bin/replace_feature_gff.sh $gff ${outfile_name} $features
-	    """
-	}
+    replace_gene_feature_gff_pathogen_salmon(to_replace_gff_feature_salmon_alignment, gene_feature_to_quantify_pathogen_salmon_alignment)
+    combine_gff_pathogen_salmon_alignment = replace_gene_feature_gff_pathogen_salmon.out.out1.first()
 
 
-	/*
-	 * Combine pathogen gff with host gff
-	 */
+    /*
+     * Combine pathogen gff with host gff
+     */
 
 
-	process combine_pathogen_host_gff_files_salmon {
-	    tag "combine_pathogen_host_gff"
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode 
-	    storeDir "${params.outdir}/references"
-
-	    label 'process_high'
-
-	    input:
-	    file(host_gff) from combine_gff_host_salmon_alignment
-	    file(pathogen_gff_genome) from combine_gff_pathogen_salmon_alignment
-
-	    output:
-	    file "host_pathogen_star_alignment_mode.gff" into gff_host_pathogen_star_salmon_alignment_gff
-
-	    script:
-	    """
-	    cat $pathogen_gff_genome $host_gff > host_pathogen_star_alignment_mode.gff
-	    """
-	}
+    combine_pathogen_host_gff_files_salmon(combine_gff_host_salmon_alignment, combine_gff_pathogen_salmon_alignment)
+    gff_host_pathogen_star_salmon_alignment_gff = combine_pathogen_host_gff_files_salmon.out.out1.first()
 }
 
 
@@ -1794,30 +4437,12 @@ if(params.run_salmon_alignment_based_mode){
  * STEP 3 - FastQC
  */
 
-if (!params.skip_fastqc) {
-	process fastqc {
-	    tag "$name"
-	    label 'process_medium'
-
-	    publishDir "${params.outdir}/fastqc", mode: params.publish_dir_mode
-      //saveAs: { filename -> filename.indexOf(".zip") > 0 ? "zips/$filename" : "$filename"}
-	    storeDir "${params.outdir}/fastqc"
-
-	    input:
-	    set val(name), file(reads) from ch_read_files_fastqc
-
-	    output:
-	    file "*_fastqc.{zip,html}" into ch_fastqc_results
-
-	    script:
-	    fastqc_params = params.fastqc_params
-	    """
-	    fastqc --quiet --threads $task.cpus --noextract $reads $fastqc_params
-	    """
-	}
+if (!WorkflowSupport.enabled(params.skip_fastqc)) {
+    fastqc(ch_read_files_fastqc)
+    ch_fastqc_results = fastqc.out.out1
 }else{
-   Channel.empty()
-      .set {ch_fastqc_results}
+   ch_fastqc_results = Channel.empty()
+
 }
 
 
@@ -1826,213 +4451,93 @@ if (!params.skip_fastqc) {
  */
 
 
-if (params.run_cutadapt | params.run_bbduk) {
+if (WorkflowSupport.enabled(params.run_cutadapt) || WorkflowSupport.enabled(params.run_bbduk)) {
 
-	/*
-	 *  run Cutadapt
-	 */
+    /*
+     *  run Cutadapt
+     */
 
-	if (params.run_cutadapt) {
-		process trimming {
-		    tag "$name_reads"
-		    publishDir "${params.outdir}/trimming_cutadapt", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/trimming_cutadapt"
+    if (WorkflowSupport.enabled(params.run_cutadapt)) {
+        trimming(trimming_reads, adapter_sequence_3, quality_cutoff)
+        trimming_results_star_htseq = trimming.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
+        trimming_results_to_salmon = trimming.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
+        trimming_results_to_qc = trimming.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
+        trimming_results_star_salmon = trimming.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
 
-		    label 'process_high'
+    }
 
-		    input:
-		    set val(name), file(reads) from trimming_reads
-		    val adapter_seq_3 from adapter_sequence_3
-		    val q_value from quality_cutoff
+    /*
+     *  run BBDuk
+     */
 
-		    output:
-		    set val(name_sample), file("${name_sample}{_1,_2,}_trimmed.fastq.gz") into trimming_results_star_htseq, trimming_results_to_salmon, trimming_results_to_qc, trimming_results_star_salmon
+    if (WorkflowSupport.enabled(params.run_bbduk)) {
+        bbduk(trimming_reads, adapter_database)
+        trimming_results_star_htseq = bbduk.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
+        trimming_results_to_salmon = bbduk.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
+        trimming_results_to_qc = bbduk.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
+        trimming_results_star_salmon = bbduk.out.out1.map { sample, reads -> tuple(sample, reads instanceof List ? reads : [reads]) }
 
-		    script:
-		    cutadapt_params = params.cutadapt_params
-			if (params.single_end){
-		    		name_reads = reads.toString().replaceAll(/:/,"_")
-		    		name_reads = name_reads.replaceAll(/-/,"_")
-		    		name_out = name_reads.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"_trimmed.fastq.gz")
-		    		name_sample = name_reads.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"")
-				
-		    		"""
-		    		cutadapt -j ${task.cpus} -q $q_value -a $adapter_seq_3 -m 1 -o ${name_out} $reads $cutadapt_params
-		    		"""
-			} else{
-				name_reads = name.replaceAll(/:/,"_")
-				name_reads = name_reads.replaceAll(/-/,"_")
-				name_sample = name_reads.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"")
-				name_1 = reads[0][0].toString().replaceAll(/:/,"_")
-				name_1 = name_1.replaceAll(/-/,"_")
-				name_1 = name_1.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"_trimmed.fastq.gz")
-				name_2 = reads[1][0].toString().replaceAll(/:/,"_")
-				name_2 = name_2.replaceAll(/-/,"_")
-				name_2 = name_2.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"_trimmed.fastq.gz") 
-				"""
-				cutadapt -j ${task.cpus} -q $q_value -a ${adapter_seq_3[0]} -A ${adapter_seq_3[1]} -o ${name_1} -p ${name_2} -m 1 ${reads[0]} ${reads[1]} $cutadapt_params
-				"""
-			}
-		}
-		
-	}
-
-	/*
-	 *  run BBDuk
-	 */
-
-	if (params.run_bbduk) {
-		process bbduk {
-		    tag "$name_reads"
-		    publishDir "${params.outdir}/trimming_bbduk", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/trimming_bbduk"
-
-		    label 'process_high'
-
-		    input:
-		    set val(name), file(reads) from trimming_reads
-		    file adapters from adapter_database
-
-		    output:
-		    set val(name_sample), file("${name_sample}{_1,_2,}_trimmed.fastq.gz") into trimming_results_star_htseq, trimming_results_to_salmon, trimming_results_to_qc, trimming_results_star_salmon
-		    file "*.log"
-
-		    script:
-		    minlen = params.minlen
-		    qtrim = params.qtrim
-		    trimq = params.trimq
-		    ktrim = params.ktrim
-		    k = params.k
-		    mink = params.mink
-		    hdist = params.hdist
-		    bbduk_params = params.bbduk_params
-		    if (params.single_end){
-		    		name_reads = reads.toString().replaceAll(/:/,"_")
-		    		name_reads = name_reads.replaceAll(/-/,"_")
-		    		name_out = name_reads.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"_trimmed.fastq.gz")
-		    		name_sample = name_reads.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"")
-				fileoutput = name_sample + '.log'
-		    		"""
-		    		bbduk.sh -Xmx1g in=$reads out=${name_out} ref=$adapters minlen=$minlen qtrim=$qtrim trimq=$trimq ktrim=$ktrim k=$k mink=$mink hdist=$hdist &> $fileoutput $bbduk_params
-		    		"""
-		    } else{
-				name_reads = name.replaceAll(/:/,"_")
-				name_reads = name_reads.replaceAll(/-/,"_")
-				name_sample = name_reads.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"")
-				name_1 = reads[0][0].toString().replaceAll(/:/,"_")
-				name_1 = name_1.replaceAll(/-/,"_")
-				name_1 = name_1.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"_trimmed.fastq.gz")
-				name_2 = reads[1][0].toString().replaceAll(/:/,"_")
-				name_2 = name_2.replaceAll(/-/,"_")
-				name_2 = name_2.replaceAll(/.fastq.gz|.fq.gz|.fastq|.fq/,"_trimmed.fastq.gz") 
-				fileoutput = name_sample + '.log'
-				"""
-				bbduk.sh -Xmx1g in1=${reads[0]} in2=${reads[1]} out1=${name_1} out2=${name_2} ref=$adapters minlen=$minlen qtrim=$qtrim trimq=$trimq ktrim=$ktrim k=$k mink=$mink hdist=$hdist $bbduk_params tpe tbo &> $fileoutput
-				"""
-			}
-		}
-		
-	}
+    }
 }else{
-   trimming_reads
-      .into {trimming_results_to_qc; trimming_results_star_htseq; trimming_results_to_salmon; trimming_results_star_salmon}
+   trimming_results_to_qc = trimming_reads
+
+trimming_results_star_htseq = trimming_results_to_qc
+trimming_results_to_salmon = trimming_results_to_qc
+trimming_results_star_salmon = trimming_results_to_qc
 }
 
 
 
 /*
- * STEP 5 -FastQC after trimming 
+ * STEP 5 -FastQC after trimming
  */
 
 
 
-if (params.run_cutadapt | params.run_bbduk & !params.skip_fastqc) {
-	process fastqc_after_trimming {
-	    tag "$sample_name"
-	    publishDir "${params.outdir}/fastqc_after_trimming", mode: params.publish_dir_mode
-      //saveAs: {filename -> filename.indexOf(".zip") > 0 ? "zips/$filename" : "$filename"}
-	    storeDir "${params.outdir}/fastqc_after_trimming"
-
-	    label 'process_medium'
-
-	    input:
-	    set val(name),file(reads) from trimming_results_to_qc
-
-	    output:
-	    file "*_trimmed_fastqc.{zip,html}" into ch_fastqc_trimmed_results
-
-	    script:
-	    sample_name = name.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
-	    fastqc_params = params.fastqc_params
-	    """
-	    fastqc --threads ${task.cpus} --quiet --noextract $reads $fastqc_params
-	    """
-	}
+if ((WorkflowSupport.enabled(params.run_cutadapt) || WorkflowSupport.enabled(params.run_bbduk)) && !WorkflowSupport.enabled(params.skip_fastqc)) {
+    fastqc_after_trimming(trimming_results_to_qc)
+    ch_fastqc_trimmed_results = fastqc_after_trimming.out.out1
 }else{
-   Channel.empty()
-      .set {ch_fastqc_trimmed_results}
+   ch_fastqc_trimmed_results = Channel.empty()
+
 }
 
 
 
-if(params.run_cutadapt | params.run_bbduk & params.mapping_statistics) {
+if((WorkflowSupport.enabled(params.run_cutadapt) || WorkflowSupport.enabled(params.run_bbduk)) && WorkflowSupport.enabled(params.mapping_statistics)) {
 
-	raw_read_count
-	    .map { tag, file -> file }
-	    .set {raw_read_count_file}
-	 /*
-	 * count total number of raw single-end reads
-	 */
-	 process count_total_reads {
-	    tag "count_total_reads"
-	    publishDir "${params.outdir}/mapping_statistics", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/mapping_statistics"
+    raw_read_count_file = raw_read_count
+        .map { tag, file -> file }
 
-	    label 'process_high'
+     /*
+     * count total number of raw single-end reads
+     */
+     count_total_reads(raw_read_count_file.collect())
+     to_collect_total_reads = count_total_reads.out.out1
 
-	    input:
-	    file(fastq) from raw_read_count_file.collect()
-	    output:
-	    file "total_raw_reads_fastq.tsv" into to_collect_total_reads
+    if (!WorkflowSupport.enabled(params.single_end)){
 
-	    script:
-	    """
-	    $workflow.projectDir/bin/count_total_reads.sh $fastq >> total_raw_reads_fastq.tsv
-	    """
-	}
+        /*
+         * count total number of paired-end reads
+         */
+        count_total_read_pairs(to_collect_total_reads.collect())
+        collect_total_reads_raw_salmon = count_total_read_pairs.out.out1
+        collect_total_reads_raw_salmon_alignment = count_total_read_pairs.out.out1
+        collect_total_reads_raw_star = count_total_read_pairs.out.out1
+        collect_total_reads_raw_star_for_salmon = count_total_read_pairs.out.out1
+    }else{
+       collect_total_reads_raw_salmon = to_collect_total_reads
 
-	if (!params.single_end){
-
-		/*
-		 * count total number of paired-end reads
-		 */
-		process count_total_read_pairs {
-		    tag "count_total_reads"
-		    publishDir "${params.outdir}/mapping_statistics", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics"
-
-		    label 'process_high'
-
-		    input:
-		    file(tsv) from to_collect_total_reads.collect()
-		    output:
-		    file "total_raw_read_pairs_fastq.tsv" into collect_total_reads_raw_salmon
-		    file "total_raw_read_pairs_fastq.tsv" into collect_total_reads_raw_salmon_alignment
-		    file "total_raw_read_pairs_fastq.tsv" into collect_total_reads_raw_star
-		    file "total_raw_read_pairs_fastq.tsv" into collect_total_reads_raw_star_for_salmon
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/collect_total_raw_read_pairs.py -i $tsv
-		    """
-		}
-	}else{
-	   to_collect_total_reads
-		  .into {collect_total_reads_raw_salmon; collect_total_reads_raw_salmon_alignment; collect_total_reads_raw_star; collect_total_reads_raw_star_for_salmon}
-	}
+collect_total_reads_raw_salmon_alignment = collect_total_reads_raw_salmon
+collect_total_reads_raw_star = collect_total_reads_raw_salmon
+collect_total_reads_raw_star_for_salmon = collect_total_reads_raw_salmon
+    }
 }else{
-   Channel.empty()
-  .into {collect_total_reads_raw_salmon; collect_total_reads_raw_salmon_alignment; collect_total_reads_raw_star; collect_total_reads_raw_star_for_salmon}
+   collect_total_reads_raw_salmon = Channel.empty()
+
+collect_total_reads_raw_salmon_alignment = collect_total_reads_raw_salmon
+collect_total_reads_raw_star = collect_total_reads_raw_salmon
+collect_total_reads_raw_star_for_salmon = collect_total_reads_raw_salmon
 }
 
 
@@ -2042,745 +4547,238 @@ if(params.run_cutadapt | params.run_bbduk & params.mapping_statistics) {
  */
 
 
-if(params.run_salmon_selective_alignment) {
-
-	/*
-	 * create genome as decoy sequence 
-	 */
-
-	process create_decoy_transcriptome_file {
-	    tag "create_decoy_transcripts_file"
-	    publishDir "${params.outdir}/references", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/references"
-
-	    label 'process_high'
-
-	    input:
-	    file(host_fa) from genome_fasta_host_to_decoys
-      	    //file(host_tr_fa) from host_transcriptome_to_combine
-            file(host_pathogen_genome_fasta) from genome_fasta_file_host_pathogen_to_decoy_transcriptome
-	    file(host_pathogen_transcriptome_fasta) from transcriptome_fasta_file_host_pathogen_to_decoy_transcriptome
-
-	    output:
-	    file "gentrome.fasta" into salmon_index_gentrome
-	    file "decoys.txt" into salmon_index_decoys
-
-	    shell:
-	    '''
-	    grep ">" !{host_fa} | cut -d " " -f 1 > decoys.txt
-	    sed -i -e 's/>//g' decoys.txt
-	    cat !{host_pathogen_transcriptome_fasta} !{host_fa} > gentrome.fasta
-	    '''
-	}
-
-
-	/*
-	 * Salmon - build an index
-	 */
-
-	process salmon_index {
-	    tag "salmon_index"
-            storeDir "${params.outdir}/salmon"
-
-            label 'process_high'
-
-	    input:
-	    file(gentrome) from salmon_index_gentrome
-	    file(decoys) from salmon_index_decoys
-	    val(kmer_length) from kmer_length_salmon_index
-
-	    output:
-	    file "transcripts_index" into salmon_index
-
-	    script:
-	    salmon_sa_params_index = params.salmon_sa_params_index
-	    keepDuplicates = params.keepDuplicates ? "--keepDuplicates" : ''
-	    """
-	    salmon index -t $gentrome -i transcripts_index --decoys $decoys -k $kmer_length -p ${task.cpus} $keepDuplicates $salmon_sa_params_index
-	    """
-	}
-
-
-	/*
-	 * Salmon - quantification
-	 */
-
-
-	process salmon_quantification {
-	    storeDir "${params.outdir}/salmon"
-	    tag "${sample}"
-
-            label 'process_high'
-
-	    input:
-	    file(index) from salmon_index.collect()
-	    set val(sample), file(reads) from trimming_results_to_salmon
-	    val(libtype) from libtype_salmon
-
-	    output:
-	    set val(sample_name), file("${sample_name}") into split_table
-	    set val(sample_name), file("${sample_name}") into split_table_uniq_ambig
-	    file("${sample_name}") into salmon_files_to_combine
-	    file("${sample_name}") into multiqc_salmon_quant
-	    set val(sample_name), file("${sample_name}") into collect_processed_read_counts
-
-	    script:
-	    UnmappedNames = params.writeUnmappedNames ? "--writeUnmappedNames" : ''
-	    softclip = params.softclipOverhangs ? "--softclipOverhangs" : ''
-	    incompatPrior = params.incompatPrior
-	    dumpEq = params.dumpEq ? "--dumpEq" : ''
-	    salmon_sa_params_mapping = params.salmon_sa_params_mapping 
-	    if (params.single_end){
-	    	sample_name = sample.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
-		writeMappings = params.writeMappings ? "--writeMappings=$sample_name/mapping.sam" : ''
-		"""
-		salmon quant -p ${task.cpus} -i $index -l $libtype -r $reads $softclip --incompatPrior $incompatPrior $UnmappedNames --validateMappings $dumpEq $writeMappings -o $sample_name $salmon_sa_params_mapping
-		"""
-	    } else{
-		sample_name = sample.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
-		writeMappings = params.writeMappings ? "--writeMappings=$sample_name/mapping.sam" : ''
-		"""
-		salmon quant -p ${task.cpus} -i $index -l $libtype -1 ${reads[0]} -2 ${reads[1]} $softclip --incompatPrior $incompatPrior $UnmappedNames --validateMappings $dumpEq $writeMappings -o $sample_name $salmon_sa_params_mapping
- 		"""
-	    }
-	}
+if(WorkflowSupport.enabled(params.run_salmon_selective_alignment)) {
 
+    /*
+     * create genome as decoy sequence
+     */
 
+    create_decoy_transcriptome_file(genome_fasta_host_to_decoys, genome_fasta_file_host_pathogen_to_decoy_transcriptome, transcriptome_fasta_file_host_pathogen_to_decoy_transcriptome)
+    salmon_index_gentrome = create_decoy_transcriptome_file.out.out1
+    salmon_index_decoys = create_decoy_transcriptome_file.out.out2
 
-	/*
-	 * Salmon - split quantification tables into host and pathogen results
-	 */
 
+    /*
+     * Salmon - build an index
+     */
 
-	process split_table_salmon_each {
-            publishDir "${params.outdir}/salmon/${sample_name}", mode: params.publish_dir_mode
-            storeDir "${params.outdir}/salmon/${sample_name}"
-            tag "split_quantification ${sample_name}"
+    salmon_index(salmon_index_gentrome, salmon_index_decoys, kmer_length_salmon_index)
+    ch_salmon_index = salmon_index.out.out1
 
-            label 'process_high'
 
-            input:
-            set val(sample_name), file ("salmon/*") from split_table
-            file transcriptome_pathogen from transcriptome_pathogen_to_split_q_table_salmon
-            file transcriptome_host from transcriptome_host_to_split_q_table_salmon
+    /*
+     * Salmon - quantification
+     */
 
-            output:
-            set val(sample_name), file("host_quant.sf") into salmon_host_tximport
 
-            script:
-            """
-            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host  salmon/*/quant.sf "quant.sf"
-            """
-        }
+    salmon_quantification(ch_salmon_index.collect(), trimming_results_to_salmon, libtype_salmon)
+    split_table = salmon_quantification.out.out1
+    split_table_uniq_ambig = salmon_quantification.out.out1
+    collect_processed_read_counts = salmon_quantification.out.out1
+    salmon_files_to_combine = salmon_quantification.out.out2
+    multiqc_salmon_quant = salmon_quantification.out.out2
 
 
-	if(params.generate_salmon_uniq_ambig) {
 
-	    /*
-	     * Extract and combine the ambig and unique counts
-	     */
+    /*
+     * Salmon - split quantification tables into host and pathogen results
+     */
 
-		process extract_ambig_uniq_transcripts_genes {
-		    publishDir "${params.outdir}/salmon/${sample_name}/aux_info", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/salmon/${sample_name}/aux_info"
-		    tag "extract_ambig_uniq_transcripts_genes ${sample_name}"
 
-		    label 'process_high'
+    split_table_salmon_each(split_table, transcriptome_pathogen_to_split_q_table_salmon, transcriptome_host_to_split_q_table_salmon)
+    salmon_host_tximport = split_table_salmon_each.out.out1
 
-		    input: 
-		    set val(sample_name), file("salmon/*") from split_table_uniq_ambig
-		    file (annotations) from host_annotations_uniq_ambig
 
+    if(WorkflowSupport.enabled(params.generate_salmon_uniq_ambig)) {
 
-		    output:
-		    file "${sample_name}_host_quant_ambig_uniq.sf"
-		    file "${sample_name}_pathogen_quant_ambig_uniq.sf"
-		    file "${sample_name}_host_quant_ambig_uniq_gene_level.sf"
-		    set val(sample_name), file("${sample_name}_host_quant_ambig_uniq.sf") into host_files_comb
-		    set val(sample_name), file("${sample_name}_pathogen_quant_ambig_uniq.sf") into path_files_comb
+        /*
+         * Extract and combine the ambig and unique counts
+         */
 
-		    script:
-		    """
-		    $workflow.projectDir/bin/salmon_extract_ambig_uniq_transcripts_genes.R salmon/*/quant.sf salmon/*/aux_info/ambig_info.tsv $sample_name $annotations
-		    """
-		}
+        extract_ambig_uniq_transcripts_genes(split_table_uniq_ambig, host_annotations_uniq_ambig)
+        host_files_comb = extract_ambig_uniq_transcripts_genes.out.out4
+        path_files_comb = extract_ambig_uniq_transcripts_genes.out.out5
 
-	    /*
-	     * Combine the host ambig and unique counts
-	     */
-		process host_comb_ambig_uniq {
-		    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/salmon"
-		    tag "host_comb_ambig_uniq"
+        /*
+         * Combine the host ambig and unique counts
+         */
+        host_comb_ambig_uniq(host_files_comb.map { sample, files -> files }.collect())
 
-		    label 'process_high'
+        /*
+         * Combine the pathogen ambig and unique counts
+         */
+        pathogen_comb_ambig_uniq(path_files_comb.map { sample, files -> files }.collect())
+    }
 
-		    input: 
-		    file("salmon/*") from host_files_comb.collect()
 
-		    output:
-		    file "host_quant_combined_ambig_uniq.tsv"
 
-		    script:
-		    """
-		    $workflow.projectDir/bin/salmon_host_comb_ambig_uniq.R salmon/*/aux_info/*_host_quant_ambig_uniq.sf
-		    """
-		}
+    /*
+     * Salmon - combine quantification results
+     */
 
-	    /*
-	     * Combine the pathogen ambig and unique counts
-	     */
-		process pathogen_comb_ambig_uniq {
-		    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/salmon"
-		    tag "pathogen_comb_ambig_uniq"
 
-		    label 'process_high'
+    combine_quantification_tables_salmon(salmon_files_to_combine.collect(), host_atr_collect_data_salmon)
+    split_table_salmon = combine_quantification_tables_salmon.out.out1
 
-		    input: 
-		    file("salmon/*") from path_files_comb.collect()
 
-		    output:
-		    file "pathogen_quant_combined_ambig_uniq.tsv"
 
-		    script:
-		    """
-		    $workflow.projectDir/bin/salmon_pathogen_comb_ambig_uniq.R salmon/*/aux_info/*_pathogen_quant_ambig_uniq.sf
-		    """
-		}
-	}
+    /*
+     * Salmon - split quantification tables into host and pathogen results
+     */
 
 
+    split_quantification_tables_salmon(split_table_salmon, transcriptome_pathogen_to_split_table_salmon, transcriptome_host_to_split_table_salmon)
+    host_quantification_mapping_stats_salmon = split_quantification_tables_salmon.out.out1
+    host_quantification_RNA_stats_salmon = split_quantification_tables_salmon.out.out1
+    quant_host_add_annotations = split_quantification_tables_salmon.out.out1
+    quant_scatter_plot_host = split_quantification_tables_salmon.out.out1
+    pathogen_quantification_mapping_stats_salmon = split_quantification_tables_salmon.out.out2
+    pathogen_quantification_RNA_stats_salmon = split_quantification_tables_salmon.out.out2
+    quant_pathogen_add_annotations = split_quantification_tables_salmon.out.out2
+    quant_scatter_plot_pathogen = split_quantification_tables_salmon.out.out2
+    pathonen_tab = split_quantification_tables_salmon.out.out3
+    scatterplots_pathogen_salmon = split_quantification_tables_salmon.out.out3
+    host_tab = split_quantification_tables_salmon.out.out4
+    scatterplots_host_salmon = split_quantification_tables_salmon.out.out4
 
-	/*
-	 * Salmon - combine quantification results
-	 */
 
+    /*
+     * Salmon - combine pathogen annotations extracted from gff with quantification tables
+     */
 
-	process combine_quantification_tables_salmon {
-	    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon"
-	    tag "combine_quantification_salmon"
-	    label 'process_high'
+    combine_annotations_quant_pathogen(quant_pathogen_add_annotations, annotation_pathogen_combine_quant, combine_annot_quant_pathogen)
 
-	    input: 
-	    file input_quantification from salmon_files_to_combine.collect()
-	    val gene_attribute from host_atr_collect_data_salmon
 
-	    output:
-	    file "combined_quant.tsv" into split_table_salmon 
+    /*
+     * Salmon - combine host annotations extracted from gff with quantification tables
+     */
 
-	    script:
-	    """
-	    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a $gene_attribute -org both
-	    """
-	}
+    combine_annotations_quant_host_salmon(quant_host_add_annotations, annotation_host_combine_quant, combine_annot_quant_host)
 
 
 
-	/*
-	 * Salmon - split quantification tables into host and pathogen results
-	 */
+    /*
+     * Tximport - host
+     */
 
+    tximport_host(salmon_host_tximport, tximport_annotations)
+    salmon_files_to_combine_gene_level = tximport_host.out.out1
 
-	process split_quantification_tables_salmon {
-	    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-            tag "split_quant_table_salmon"
 
-            label 'process_high'
+    /*
+     * Salmon - Combine host gene level quantification results estimated with Tximport
+     */
 
-            input:
-            file quant_table from split_table_salmon
-            file transcriptome_pathogen from transcriptome_pathogen_to_split_table_salmon
-            file transcriptome_host from transcriptome_host_to_split_table_salmon
+    combine_host_quant_gene_level_salmon(salmon_files_to_combine_gene_level.collect())
+    quant_gene_level_host_add_annotations_salmon = combine_host_quant_gene_level_salmon.out.out1
 
-            output:
-            file 'host_quant_salmon.tsv' into host_quantification_mapping_stats_salmon 
-            file 'pathogen_quant_salmon.tsv' into pathogen_quantification_mapping_stats_salmon
-            file 'host_quant_salmon.tsv' into host_quantification_RNA_stats_salmon 
-            file 'pathogen_quant_salmon.tsv' into pathogen_quantification_RNA_stats_salmon
-            file 'host_quant_salmon.tsv' into quant_host_add_annotations 
-            file 'pathogen_quant_salmon.tsv' into quant_pathogen_add_annotations
-            file 'host_quant_salmon.tsv' into quant_scatter_plot_host
-            file 'pathogen_quant_salmon.tsv' into quant_scatter_plot_pathogen
-	    env pathonen_tab into pathonen_tab into scatterplots_pathogen_salmon
-	    env host_tab into host_tab into scatterplots_host_salmon
 
-            script:
-            """
-            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host $quant_table "quant_salmon.tsv"
-            pathonen_tab=\$(if [ \$(cat pathogen_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
-            host_tab=\$(if [ \$(cat host_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
-            """
-        }
+    /*
+     * Salmon - combine host annotations extracted from gff with gene-level quantification estimates
+     */
 
+    combine_annotations_quant_gene_level_salmon(quant_gene_level_host_add_annotations_salmon, annotation_host_combine_quant_gene_level_salmon)
 
-	/*
-	 * Salmon - combine pathogen annotations extracted from gff with quantification tables
-	 */
 
-	process combine_annotations_quant_pathogen {
-	    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon"
-	    tag "comb_annots_quant_pathgn_salmon"
 
-   	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_pathogen_add_annotations
-	    file annotation_table from annotation_pathogen_combine_quant
-	    val attribute from combine_annot_quant_pathogen
+    if(WorkflowSupport.enabled(params.mapping_statistics)) {
 
-	    output:
-	    file "pathogen_combined_quant_annotations.tsv"
+        /*
+         * Salmon - plot scatter plots of technical replicates for pathogen
+         */
 
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org pathogen
-	    """
-	}
+        scatter_plot_pathogen_salmon(quant_scatter_plot_pathogen, atr_scatter_plot_pathogen, repl_scatter_plots_salmon_pathogen, scatterplots_pathogen_salmon)
 
 
-	/*
-	 * Salmon - combine host annotations extracted from gff with quantification tables
-	 */
+        /*
+         * Salmon - plot scatter plots of technical replicates for host
+         */
 
-	process combine_annotations_quant_host_salmon {
-	    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon"
-	    tag "comb_annots_quant_host_salmon"
+        scatter_plot_host_salmon(quant_scatter_plot_host, atr_scatter_plot_host, repl_scatter_plots_salmon_host, scatterplots_host_salmon)
 
-   	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_host_add_annotations
-	    file annotation_table from annotation_host_combine_quant
-	    val attribute from combine_annot_quant_host
 
-	    output:
-	    file "host_combined_quant_annotations.tsv"
+        /*
+         * Salmon - Extract processed reads from log file
+         */
 
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org host
-	    """
-	}
+        extract_processed_reads(collect_processed_read_counts)
+        collect_results = extract_processed_reads.out.out1
 
 
+        /*
+         * Salmon - Collect processed reads from all samples
+         */
 
-	/*
-	 * Tximport - host
-	 */
+        collect_processed_reads(collect_results.collect())
+        mapping_stats_total_reads = collect_processed_reads.out.out1
 
-	process tximport_host {
-	    publishDir "${params.outdir}/salmon/${sample_name}", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon/${sample_name}"
-	    tag "tximport_host"
 
-   	    label 'process_high'
+        /*
+         * Salmon - Collect mapping statistics
+         */
 
-	    input: 
-	    set val(sample_name), file("salmon/${sample_name}/*") from salmon_host_tximport
-	    file (annotations) from tximport_annotations
+        salmon_quantification_stats(host_quantification_mapping_stats_salmon, pathogen_quantification_mapping_stats_salmon, attribute_quant_stats_salmon, mapping_stats_total_reads, collect_total_reads_raw_salmon.ifEmpty([]))
+        salmon_mapped_stats_to_plot = salmon_quantification_stats.out.out1
 
-	    output:
-	    file "${sample_name}_host_quant_gene_level.sf" into salmon_files_to_combine_gene_level
+        /*
+         * Salmon - Plot mapping statistics
+         */
 
-	    script:
-	    """
-	    $workflow.projectDir/bin/tximport.R salmon $annotations $sample_name
-	    """
-	}
+        plot_salmon_mapping_stats_host_pathogen(salmon_mapped_stats_to_plot)
 
 
-	/*
-	 * Salmon - Combine host gene level quantification results estimated with Tximport
-	 */
 
-	process combine_host_quant_gene_level_salmon {
-	    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon"
-	    tag "comb_host_quant_genes_salmon"
- 
-	    label 'process_high'
+        /*
+         * Salmon - Collect pathogen RNA class statistics
+         */
 
-	    input: 
-	    file input_quantification from salmon_files_to_combine_gene_level.collect()
 
-	    output:
-	    file "host_combined_gene_level.tsv" into quant_gene_level_host_add_annotations_salmon
+        RNA_class_statistics_salmon_pathogen(pathogen_quantification_RNA_stats_salmon, host_annotations_RNA_class_stats_pathogen, pathogen_annotations_RNA_class_stats)
+        plot_RNA_stats_pathogen = RNA_class_statistics_salmon_pathogen.out.out1
+        plot_RNA_stats_pathogen_combined = RNA_class_statistics_salmon_pathogen.out.out1
+        plot_RNA_stats_pathogen_boolean = RNA_class_statistics_salmon_pathogen.out.out3
+        plot_RNA_stats_pathogen_combined_boolean = RNA_class_statistics_salmon_pathogen.out.out3
 
-	    script:
-	    """
-	    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a gene_id -org host_gene_level
-	    """
-	}
 
+        /*
+         * Salmon - Collect host RNA class statistics
+         */
 
-	/*
-	 * Salmon - combine host annotations extracted from gff with gene-level quantification estimates 
-	 */
+        RNA_class_statistics_salmon_host(host_quantification_RNA_stats_salmon, attribute_host_RNA_class_stats, host_annotations_RNA_class_stats, RNA_classes_to_replace)
+        plot_RNA_stats_host = RNA_class_statistics_salmon_host.out.out1
+        plot_RNA_stats_host_combined = RNA_class_statistics_salmon_host.out.out1
+        plot_RNA_stats_host_combined_boolean = RNA_class_statistics_salmon_host.out.out4
+        plot_RNA_stats_host_boolean = RNA_class_statistics_salmon_host.out.out4
 
-	process combine_annotations_quant_gene_level_salmon {
-	    publishDir "${params.outdir}/salmon", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon"
-	    tag "comb_annots_gene_host_salmon"
 
-	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_gene_level_host_add_annotations_salmon
-	    file annotation_table from annotation_host_combine_quant_gene_level_salmon
+        /*
+         * Salmon - Plot pathogen RNA class statistics for each sample separately
+         */
 
-	    output:
-	    file "host_combined_quant_gene_level_annotations.tsv"
+        plot_RNA_class_salmon_pathogen_each(plot_RNA_stats_pathogen, plot_RNA_stats_pathogen_boolean)
 
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_annotations_salmon_gene_level.py -q $quantification_table -annotations $annotation_table -a gene_id -org host
-	    """
-	}
 
+        /*
+         * Salmon - Plot pathogen RNA class statistics for all samples
+         */
 
+        plot_RNA_class_salmon_pathogen_combined(plot_RNA_stats_pathogen_combined, plot_RNA_stats_pathogen_combined_boolean)
 
-	if(params.mapping_statistics) {
-	
-		/*
-		 * Salmon - plot scatter plots of technical replicates for pathogen
-		 */
+        /*
+         * Salmon - Plot host RNA class statistics for each sample separately
+         */
 
-		process scatter_plot_pathogen_salmon {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/scatter_plots", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon/scatter_plots"
-		    tag "scatter_plot_salmon_pathogen"
+        plot_RNA_class_salmon_host_each(plot_RNA_stats_host, plot_RNA_stats_host_boolean)
 
-		    label 'process_high'
+        /*
+         * Salmon - Plot host RNA class statistics for all samples
+         */
 
-		    input:
-		    file quant_table from quant_scatter_plot_pathogen
-		    val attribute from atr_scatter_plot_pathogen
-		    val replicates from repl_scatter_plots_salmon_pathogen
-		    val pathogen_table_non_empty from scatterplots_pathogen_salmon 
-
-		    output:
-		    file ('*.pdf')
-
-		    when:
-		    replicates.toBoolean()
-		    pathogen_table_non_empty.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org pathogen 
-		    """
-		}
-
-
-		/*
-		 * Salmon - plot scatter plots of technical replicates for host
-		 */
-
-		process scatter_plot_host_salmon {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/scatter_plots", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon/scatter_plots"
-		    tag "scatter_plot_salmon_host"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from quant_scatter_plot_host
-		    val attribute from atr_scatter_plot_host
-		    val replicates from repl_scatter_plots_salmon_host
-		    val host_table_non_empty from scatterplots_host_salmon 
-
-		    output:
-		    file ('*.pdf')
-
-		    when:
-		    replicates.toBoolean()
-		    host_table_non_empty.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org host
-		    """
-		}
-
-
-		/*
-		 * Salmon - Extract processed reads from log file
-		 */
-
-		process extract_processed_reads {
-		    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon"
-		    tag "extract_processed_reads"
-
-		    label 'process_high'
-		   
-		    input: 
-		    set val(sample_name), file ("salmon/*") from collect_processed_read_counts
-
-		    output:
-		    file "${sample_name}.txt" into collect_results
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/extract_processed_reads.sh salmon/*/aux_info/meta_info.json $sample_name salmon
-		    """
-		}
-
-
-		/*
-		 * Salmon - Collect processed reads from all samples
-		 */
-
-		process collect_processed_reads {
-		    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon"
-		    tag "collect_processed_reads"
-
-		    label 'process_high' 
-		    
-		    input: 
-		    file process_reads from collect_results.collect()
-
-		    output:
-		    file "processed_reads_salmon.tsv" into mapping_stats_total_reads
-
-		    script:
-		    """
-		    cat $process_reads > processed_reads_salmon.tsv
-		    """
-		}
-
-
-		/*
-		 * Salmon - Collect mapping statistics
-		 */
-
-		process salmon_quantification_stats {
-		    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon"
-		    tag "quantification_stats_salmon"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table_host from host_quantification_mapping_stats_salmon
-		    file quant_table_pathogen from pathogen_quantification_mapping_stats_salmon
-		    val attribute from attribute_quant_stats_salmon
-		    file total_processed_reads from mapping_stats_total_reads
-		    file total_raw_reads from collect_total_reads_raw_salmon.ifEmpty('.')
-
-		    output:
-		    file ('salmon_host_pathogen_total_reads.tsv') into salmon_mapped_stats_to_plot
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/mapping_stats.py -q_p $quant_table_pathogen -q_h $quant_table_host -total_processed $total_processed_reads -total_raw $total_raw_reads -a $attribute -t salmon -o salmon_host_pathogen_total_reads.tsv
-		    """
-		}
-
-		/*
-		 * Salmon - Plot mapping statistics 
-		 */
-
-		process plot_salmon_mapping_stats_host_pathogen {
-		    tag "$name2"
-		    publishDir "${params.outdir}/mapping_statistics/salmon", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon"
-
-		    label 'process_high'
-
-		    input:
-		    file(stats) from salmon_mapped_stats_to_plot
-
-		    output:
-		    file "*.tsv"
-		    file "*.pdf"
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_mapping_statistics_salmon.py -i $stats
-		    """
-		}
-
-
-
-		/*
-		 * Salmon - Collect pathogen RNA class statistics
-		 */
-
-
-		process RNA_class_statistics_salmon_pathogen {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    tag "rna_class_stats_pathgn_salmon"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from pathogen_quantification_RNA_stats_salmon
-		    val attribute from host_annotations_RNA_class_stats_pathogen
-		    file gene_annotations from pathogen_annotations_RNA_class_stats
-
-		    output:
-		    file "pathogen_RNA_classes_percentage_*.tsv" into plot_RNA_stats_pathogen
-		    file "pathogen_RNA_classes_percentage_*.tsv" into plot_RNA_stats_pathogen_combined
-		    file "pathogen_RNA_classes_sum_counts_*.tsv"
-		    stdout plot_RNA_stats_pathogen_boolean
-		    stdout plot_RNA_stats_pathogen_combined_boolean
-
-		    shell:
-		    '''
-		    python !{workflow.projectDir}/bin/RNA_class_content.py -q !{quant_table} -a !{attribute} -annotations !{gene_annotations} -q_tool salmon -org pathogen 2>&1
-		    '''
-		}
-
-
-		/*
-		 * Salmon - Collect host RNA class statistics
-		 */
-
-		process RNA_class_statistics_salmon_host {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host", mode: params.publish_dir_mode
-		    tag "rna_class_stats_host_salmon"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from host_quantification_RNA_stats_salmon
-		    val attribute from attribute_host_RNA_class_stats
-		    file gene_annotations from host_annotations_RNA_class_stats
-		    file rna_classes_to_replace from RNA_classes_to_replace
-
-		    output:
-		    file "host_RNA_classes_percentage_*.tsv" into plot_RNA_stats_host
-		    file "host_RNA_classes_percentage_*.tsv" into plot_RNA_stats_host_combined
-		    file "host_RNA_classes_sum_counts_*.tsv"
-		    file "host_gene_types_groups_*"
-		    stdout plot_RNA_stats_host_combined_boolean
-		    stdout plot_RNA_stats_host_boolean
-
-		    shell:
-		    '''
-		    python !{workflow.projectDir}/bin/RNA_class_content.py -q !{quant_table} -a !{attribute} -annotations !{gene_annotations} -rna !{rna_classes_to_replace} -q_tool salmon -org host 2>&1
-		    '''
-		}
-
-
-		/*
-		 * Salmon - Plot pathogen RNA class statistics for each sample separately
-		 */
-
-		process plot_RNA_class_salmon_pathogen_each {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen"
-		    tag "plot_RNA_stats_pathogen_salmon"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_pathogen
-		    val plot_rna from plot_RNA_stats_pathogen_boolean
-
-		    output:
-		    file "*.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
-		    """
-		}
-
-
-		/*
-		 * Salmon - Plot pathogen RNA class statistics for all samples
-		 */
-
-		process plot_RNA_class_salmon_pathogen_combined {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_pathogen"
-		    tag "plot_RNA_stats_comb_pathogen"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_pathogen_combined
-		    val plot_rna from plot_RNA_stats_pathogen_combined_boolean
-
-		    output:
-		    file "RNA_class_stats_combined_pathogen.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org pathogen
-		    """
-		}
-
-		/*
-		 * Salmon - Plot host RNA class statistics for each sample separately
-		 */
-
-		process plot_RNA_class_salmon_host_each {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host"
-		    tag "plot_RNA_stats_host_salmon"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_host
-		    val plot_rna from plot_RNA_stats_host_boolean
-
-		    output:
-		    file "*.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
-		    """
-		}
-
-		/*
-		 * Salmon - Plot host RNA class statistics for all samples
-		 */
-
-		process plot_RNA_class_salmon_host_combined {
-		    publishDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon/RNA_classes_host"
-		    tag "plot_RNA_stats_comb_host"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_host_combined
-		    val plot_rna from plot_RNA_stats_host_combined_boolean
-
-		    output:
-		    file "RNA_class_stats_combined_host.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org host
-		    """
-		}
-	}
+        plot_RNA_class_salmon_host_combined(plot_RNA_stats_host_combined, plot_RNA_stats_host_combined_boolean)
+    }
 }else{
-   Channel.empty()
-      .set {multiqc_salmon_quant}
+   multiqc_salmon_quant = Channel.empty()
+
 }
 
 
@@ -2789,798 +4787,245 @@ if(params.run_salmon_selective_alignment) {
  */
 
 
-if (params.run_salmon_alignment_based_mode){
-
-	/*
-	 * STAR - index
-	 */
-
-	process STARindex_salmon_alignment {
-		publishDir "${params.outdir}/STAR_for_salmon", mode: params.publish_dir_mode
-		storeDir "${params.outdir}/STAR_for_salmon" 
-		tag "STAR_index"
-
-         	label 'process_high'
-
-		input:
-		file(fasta) from host_pathogen_fasta_index
-		file(gff) from genome_gff_star_index
-
-		output:
-		file "index/*" into star_index_transcriptome_alignment
-
-		script:
-		sjdbOverhang = params.sjdbOverhang
-		star_salmon_index_params = params.star_salmon_index_params
-		"""
-		mkdir index
-		STAR --runThreadN ${task.cpus} --runMode genomeGenerate --genomeDir index/ --genomeFastaFiles $fasta --sjdbGTFfile $gff --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --sjdbOverhang $sjdbOverhang $star_salmon_index_params
-		"""
-	}
-
-
-	/*
-	 * STAR - alignment
-	 */
-
-	process ALIGNMENTstar_for_salmon {
-	    tag "$sample_name"
-	    publishDir "${params.outdir}/STAR_for_salmon", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/STAR_for_salmon" 
-
-	    label 'process_medium'
-	
-	    input:
-	    set val(sample_name),file(reads) from  trimming_results_star_salmon
-	    file(gff) from gff_host_pathogen_star_salmon_alignment_gff.collect()
-	    file(index) from star_index_transcriptome_alignment.collect()
-
-	    output:
-	    file "${sample_name}/*" into multiqc_star_for_salmon_alignment
-	    set val(sample_name), file("${sample_name}/${sample_name}Aligned.toTranscriptome.out.bam") into salmon_quantify_alignment_based_mode
-	    file "${sample_name}/*"
-	    set val(sample_name), file("${sample_name}/${sample_name}Log.final.out") into collect_processed_read_counts_STAR_for_salmon
-
-	    script:
-	    outSAMunmapped = params.outSAMunmapped
-	    outSAMattributes = params.outSAMattributes
-	    quantTranscriptomeBan = params.quantTranscriptomeBan
-	    outFilterMultimapNmax = params.outFilterMultimapNmax
-	    outFilterType = params.outFilterType
-	    alignSJoverhangMin = params.alignSJoverhangMin
-	    alignSJDBoverhangMin = params.alignSJDBoverhangMin
-	    outFilterMismatchNmax = params.outFilterMismatchNmax
-	    outFilterMismatchNoverReadLmax = params.outFilterMismatchNoverReadLmax
-	    alignIntronMin = params.alignIntronMin
-	    alignIntronMax = params.alignIntronMax
-	    alignMatesGapMax = params.alignMatesGapMax
-	    limitBAMsortRAM = params.limitBAMsortRAM
-	    readFilesCommand = reads[0].toString().endsWith('.gz') ? "--readFilesCommand zcat" : ''
-	    winAnchorMultimapNmax = params.winAnchorMultimapNmax
-	    star_salmon_alignment_params = params.star_salmon_alignment_params
-
-	    if (params.single_end){
-	    	"""
-	    	mkdir $sample_name
-	    	STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn $reads --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeBan $quantTranscriptomeBan --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
-	    	"""
-	    } else {
-	    	"""
-	    	mkdir $sample_name
-	    	STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn ${reads[0]} ${reads[1]} --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeBan $quantTranscriptomeBan --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
-	    	"""
-	    }
-	}
-
-
-	/*
-	 * Salmon alignment-based mode - quantification
-	 */
-
-	process salmon_quantification_alignment_based_mode {
-	    storeDir "${params.outdir}/salmon_alignment_mode"
-	    tag "${sample}"
-
-	    label 'process_high'
-
-	    input:
-	    file(transcriptome) from transcriptome_salmon_alignment_based_mode.collect()
-	    set val(sample), file(bam_file) from salmon_quantify_alignment_based_mode
-	    val(libtype) from libtype_salmon_alignment_mode
-
-	    output:
-	    set val(sample_name), file("${sample_name}") into split_table_alignment_based
-	    set val(sample_name), file("${sample_name}") into split_table_uniq_ambig_ab
-	    file("${sample_name}") into salmon_files_to_combine_alignment_mode
-	    file("${sample_name}") into multiqc_salmon_alignment_quant
-	    set val(sample_name), file("${sample_name}") into collect_processed_read_counts_alignment_based
-
-	    script:
-	    incompatPrior = params.incompatPrior
-	    salmon_alignment_based_params = params.salmon_alignment_based_params
-	    sample_name = sample.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
-	    """
-	    salmon quant -p ${task.cpus} -t $transcriptome -l $libtype -a $bam_file --incompatPrior $incompatPrior -o $sample_name $salmon_alignment_based_params
-	    """
-	}
-
-
-	/*
-	 * Salmon alignment-based mode - split quantification tables into host and pathogen results
-	 */
-
-	process split_table_salmon_each_salmon_alignment_mode {
-	    publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon_alignment_mode/${sample_name}"
-	    tag "split_quant_tbl_for_sal_modes"
-
-	    label 'process_high'
-
-	    input:
-	    set val(sample_name), file ("salmon/*") from split_table_alignment_based
-	    //set val(sample_name), file ("salmon/*") from split_table_alignment_based_uniq_ambig
-	    file transcriptome_pathogen from transcriptome_pathogen_to_split_q_table_salmon_alignment_based
-	    file transcriptome_host from transcriptome_host_to_split_q_table_salmon_alignment_based
-
-	    output:
-	    set val(sample_name), file("host_quant.sf") into salmon_alignment_host_tximport
-	    set val(sample_name), file("pathogen_quant.sf")
-
-            script:
-            """
-            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host salmon/*/quant.sf "quant.sf"
-            """
-	}
-
-
-
-
-     if(params.generate_salmon_uniq_ambig) {
+if (WorkflowSupport.enabled(params.run_salmon_alignment_based_mode)){
 
-	    /*
-	     * Extract and combine the ambig and unique counts
-	     */
-	   	 process extract_ambig_uniq_transcripts_genes_alignment_based {
-		    publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}/aux_info", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/salmon_alignment_mode/${sample_name}/aux_info"
-		    tag "extract_ambig_uniq_transcripts_genes_AB ${sample_name}"
-
-		    label 'process_high'
-
-		    input: 
-		    set val(sample_name), file("salmon/*") from split_table_uniq_ambig_ab
-		    file (annotations) from host_annotations_uniq_ambig_AB
+    /*
+     * STAR - index
+     */
 
+    STARindex_salmon_alignment(host_pathogen_fasta_index, genome_gff_star_index)
+    star_index_transcriptome_alignment = STARindex_salmon_alignment.out.out1
 
-		    output:
-		    file "${sample_name}_host_quant_ambig_uniq.sf"
-		    file "${sample_name}_pathogen_quant_ambig_uniq.sf"
-		    file "${sample_name}_host_quant_ambig_uniq_gene_level.sf"
-		    set val(sample_name), file("${sample_name}_host_quant_ambig_uniq.sf") into host_files_comb_uniq_ambig_AB
-		    set val(sample_name), file("${sample_name}_pathogen_quant_ambig_uniq.sf") into path_files_comb_uniq_ambig_AB
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/salmon_extract_ambig_uniq_transcripts_genes.R salmon/*/quant.sf salmon/*/aux_info/ambig_info.tsv $sample_name $annotations
-		    """
-		}
 
-	    /*
-	     * Combine the host ambig and unique counts
-	     */
-		process host_comb_ambig_uniq_alignment_based {
-		    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/salmon_alignment_mode"
-		    tag "host_comb_ambig_uniq_AB"
+    /*
+     * STAR - alignment
+     */
 
-		    label 'process_high'
+    ALIGNMENTstar_for_salmon(trimming_results_star_salmon, gff_host_pathogen_star_salmon_alignment_gff.collect(), star_index_transcriptome_alignment.collect())
+    multiqc_star_for_salmon_alignment = ALIGNMENTstar_for_salmon.out.out1
+    salmon_quantify_alignment_based_mode = ALIGNMENTstar_for_salmon.out.out2
+    collect_processed_read_counts_STAR_for_salmon = ALIGNMENTstar_for_salmon.out.out3
 
-		    input: 
-		    file("salmon/*") from host_files_comb_uniq_ambig_AB.collect()
 
-		    output:
-		    file "host_quant_combined_ambig_uniq.tsv"
+    /*
+     * Salmon alignment-based mode - quantification
+     */
 
-		    script:
-		    """
-		    $workflow.projectDir/bin/salmon_host_comb_ambig_uniq.R salmon/*/aux_info/*_host_quant_ambig_uniq.sf
-		    """
-		}
+    salmon_quantification_alignment_based_mode(transcriptome_salmon_alignment_based_mode.collect(), salmon_quantify_alignment_based_mode, libtype_salmon_alignment_mode)
+    split_table_alignment_based = salmon_quantification_alignment_based_mode.out.out1
+    split_table_uniq_ambig_ab = salmon_quantification_alignment_based_mode.out.out1
+    collect_processed_read_counts_alignment_based = salmon_quantification_alignment_based_mode.out.out1
+    salmon_files_to_combine_alignment_mode = salmon_quantification_alignment_based_mode.out.out2
+    multiqc_salmon_alignment_quant = salmon_quantification_alignment_based_mode.out.out2
 
-	    /*
-	     * Combine the pathogen ambig and unique counts
-	     */
-		process pathogen_comb_ambig_uniq_alignment_based {
-		    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/salmon_alignment_mode"
-		    tag "pathogen_comb_ambig_uniq_AB"
 
-		    label 'process_high'
+    /*
+     * Salmon alignment-based mode - split quantification tables into host and pathogen results
+     */
 
-		    input: 
-		    file("salmon/*") from path_files_comb_uniq_ambig_AB.collect()
+    split_table_salmon_each_salmon_alignment_mode(split_table_alignment_based, transcriptome_pathogen_to_split_q_table_salmon_alignment_based, transcriptome_host_to_split_q_table_salmon_alignment_based)
+    salmon_alignment_host_tximport = split_table_salmon_each_salmon_alignment_mode.out.out1
 
-		    output:
-		    file "pathogen_quant_combined_ambig_uniq.tsv"
 
-		    script:
-		    """
-		    $workflow.projectDir/bin/salmon_pathogen_comb_ambig_uniq.R salmon/*/aux_info/*_pathogen_quant_ambig_uniq.sf
-		    """
-		}
-	    }
 
 
-	/*
-	 * Tximport - host
-	 */
+     if(WorkflowSupport.enabled(params.generate_salmon_uniq_ambig)) {
 
-	process tximport_host_salmon_alignment {
-	    publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon_alignment_mode/${sample_name}"
-	    tag "tximport_host"
-
-   	    label 'process_high'
+        /*
+         * Extract and combine the ambig and unique counts
+         */
+            extract_ambig_uniq_transcripts_genes_alignment_based(split_table_uniq_ambig_ab, host_annotations_uniq_ambig_AB)
+            host_files_comb_uniq_ambig_AB = extract_ambig_uniq_transcripts_genes_alignment_based.out.out4
+            path_files_comb_uniq_ambig_AB = extract_ambig_uniq_transcripts_genes_alignment_based.out.out5
 
-	    input: 
-	    set val(sample_name), file("salmon/${sample_name}/*") from salmon_alignment_host_tximport
-	    file (annotations) from tximport_annotations_salmon_alignment
+        /*
+         * Combine the host ambig and unique counts
+         */
+        host_comb_ambig_uniq_alignment_based(host_files_comb_uniq_ambig_AB.map { sample, files -> files }.collect())
 
-	    output:
-	    file "${sample_name}_host_quant_gene_level.sf" into salmon_files_to_combine_gene_level_alignment
+        /*
+         * Combine the pathogen ambig and unique counts
+         */
+        pathogen_comb_ambig_uniq_alignment_based(path_files_comb_uniq_ambig_AB.map { sample, files -> files }.collect())
+        }
 
-	    script:
-	    """
-	    $workflow.projectDir/bin/tximport.R salmon $annotations $sample_name
-	    """
-	}
-
-
-	/*
-	 * Salmon alignment-based mode - Combine host gene level quantification results estimated with Tximport
-	 */
-
-	process combine_host_quant_gene_level_salmon_alignment {
-	    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon_alignment_mode"
-	    tag "comb_host_quant_genes_sal_alig"
-
-	    label 'process_high'
-
-	    input: 
-	    file input_quantification from salmon_files_to_combine_gene_level_alignment.collect()
-
-	    output:
-	    file "host_combined_gene_level.tsv" into quant_gene_level_host_add_annotations_salmon_alignment
-
-	    script:
-	    """
-	    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a gene_id -org host_gene_level
-	    """
-	}
-
-
-	/*
-	 * Salmon alignment-based mode - Combine quantification results
-	 */
-
-	process combine_quantification_tables_salmon_alignment_mode {
-	    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon_alignment_mode"
-	    tag "combine_quantification_salmon"
-
-	    label 'process_high'
-
-	    input: 
-	    file input_quantification from salmon_files_to_combine_alignment_mode.collect()
-	    val gene_attribute from host_atr_collect_data_salmon_alignment_mode
-
-	    output:
-	    file "combined_quant.tsv" into split_table_salmon_salmon_alignment
-
-	    script:
-	    """
-	    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q salmon -a $gene_attribute -org both
-	    """
-	}
-
-
-	/*
-	 * Salmon alignment-based mode - Split quantification tables into host and pathogen results
-	 */
-
-
-	process split_quantification_tables_salmon_salmon_alignment_mode {
-	    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-	    tag "split_quantification"
-
-	    label 'process_high'
-
-	    input:
-	    file quant_table from split_table_salmon_salmon_alignment
-	    file transcriptome_pathogen from transcriptome_pathogen_to_split_table_salmon_alignment
-	    file transcriptome_host from transcriptome_host_to_split_table_salmon_alignment
-
-	    output:
-	    file 'host_quant_salmon.tsv' into host_quantification_mapping_stats_salmon_alignment_based
-	    file 'pathogen_quant_salmon.tsv' into pathogen_quantification_mapping_stats_salmon_alignment_based
-	    file 'host_quant_salmon.tsv' into host_quantification_RNA_stats_salmon_alignment_based
-	    file 'pathogen_quant_salmon.tsv' into pathogen_quantification_RNA_stats_salmon_alignment_based
-	    file 'host_quant_salmon.tsv' into quant_host_add_annotations_salmon_alignment_based
-	    file 'pathogen_quant_salmon.tsv' into quant_pathogen_add_annotations_alignment_based
-	    file 'host_quant_salmon.tsv' into quant_scatter_plot_host_salmon_alignment_based
-	    file 'pathogen_quant_salmon.tsv' into quant_scatter_plot_pathogen_salmon_alignment_based
-	    env pathonen_tab into pathonen_tab into scatterplots_pathogen_salmon_alignment_based
-	    env host_tab into host_tab into scatterplots_host_salmon_alignment_based
-
-            script:
-            """
-            $workflow.projectDir/bin/split_quant_tables_salmon.sh $transcriptome_pathogen $transcriptome_host $quant_table "quant_salmon.tsv"
-            pathonen_tab=\$(if [ \$(cat pathogen_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
-            host_tab=\$(if [ \$(cat host_quant_salmon.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
-            """
-	}
-
-
-	/*
-	 * Salmon alignment-based mode - Combine pathogen annotations with quantification results
-	 */
-
-	process combine_annotations_quant_pathogen_salmon_alignment_mode {
-	    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon_alignment_mode"
-	    tag "comb_annots_quant_pathgn_salmn"
-	    
-	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_pathogen_add_annotations_alignment_based
-	    file annotation_table from annotation_pathogen_combine_quant_salmon_alignment_based
-	    val attribute from combine_annot_quant_pathogen_salmon_alignment_based
-
-	    output:
-	    file "pathogen_combined_quant_annotations.tsv"
-
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org pathogen
-	    """
-	}
-
-	/*
-	 * Salmon alignment-based mode - Combine host annotations with quantification results
-	 */
-
-	process combine_annotations_quant_host_salmon_alignment_mode {
-	    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon_alignment_mode"
-	    tag "comb_annots_quant_host_salmn"
-
-	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_host_add_annotations_salmon_alignment_based
-	    file annotation_table from annotation_host_combine_quant_salmon_alignment_based
-	    val attribute from combine_annot_quant_host_salmon_alignment_based
-
-	    output:
-	    file "host_combined_quant_annotations.tsv"
-
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org host
-	    """
-	}
-
-	/*
-	 * Salmon alignment-based mode - Combine host annotations with gene-level estimates
-	 */
-
-	process combine_annotations_quant_gene_level_salmon_alignment_mode {
-	    publishDir "${params.outdir}/salmon_alignment_mode", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/salmon_alignment_mode"
-	    tag "comb_annots_gene_host_salmn"
-
-	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_gene_level_host_add_annotations_salmon_alignment
-	    file annotation_table from annotation_host_combine_quant_gene_level_salmon_alignment
-
-	    output:
-	    file "host_combined_quant_gene_level_annotations.tsv"
-
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_annotations_salmon_gene_level.py -q $quantification_table -annotations $annotation_table -a gene_id -org host
-	    """
-	}
-
-
-	if(params.mapping_statistics) {
-
-		/*
-		 * Extract processed reads from STAR log file
-		 */
-
-		process extract_processed_reads_STAR_for_salmon {
-		    publishDir "${params.outdir}/mapping_statistics/STAR_for_salmon/processed_reads", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR_for_salmon/processed_reads"
-		    tag "extract_processed_reads_STAR"
-
-		    label 'process_high'
-		   
-		    input: 
-		    set val(sample_name), file (Log_final_out) from collect_processed_read_counts_STAR_for_salmon
-
-		    output:
-		    file "${sample_name}.txt" into collect_results_star_for_salmon
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/extract_processed_reads.sh $Log_final_out $sample_name star
-		    """
-		}
-
-		/*
-		 * Collect STAR processed reads
-		 */
-
-		process collect_processed_reads_STAR_for_salmon {
-		    publishDir "${params.outdir}/mapping_statistics/STAR_for_salmon", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR_for_salmon"
-		    tag "collect_processed_reads_STAR"
-
-		    label 'process_high' 
-		    
-		    input: 
-		    file process_reads from collect_results_star_for_salmon.collect()
-
-		    output:
-		    file "processed_reads_star.tsv" into mapping_stats_total_processed_reads_alignment_for_salmon
-
-		    script:
-		    """
-		    cat $process_reads > processed_reads_star.tsv
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - plot scatter plots of technical replicates for pathogen
-		 */
-
-		process scatter_plot_pathogen_salmon_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/scatter_plots", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based/scatter_plots"
-		    tag "scatter_plots_salmon_pathogen"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from quant_scatter_plot_pathogen_salmon_alignment_based
-		    val attribute from atr_scatter_plot_pathogen_alignment
-		    val replicates from repl_scatter_plots_salmon_alignment_pathogen
-		    val pathogen_table_non_empty from scatterplots_pathogen_salmon_alignment_based
-
-		    output:
-		    file ('*.pdf')
-
-		    when:
-		    replicates.toBoolean()
-		    pathogen_table_non_empty.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org pathogen
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - plot scatter plots of technical replicates for host
-		 */
-
-		process scatter_plot_host_salmon_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/scatter_plots", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based/scatter_plots"
-		    tag "scatter_plots_salmon_host"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from quant_scatter_plot_host_salmon_alignment_based
-		    val attribute from atr_scatter_plot_host_alignment
-		    val replicates from repl_scatter_plots_salmon_alignment_host
-		    val host_table_non_empty from scatterplots_host_salmon_alignment_based
-
-		    output:
-		    file ('*.pdf')
-
-		    when:
-		    replicates.toBoolean()
-		    host_table_non_empty.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org host 
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - Extract processed reads from log file
-		 */
-
-		process extract_processed_reads_salmon_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based"
-		    tag "extract_processed_reads"
-
-		    label 'process_high'
-		   
-		    input: 
-		    set val(sample_name), file ("salmon_alignment_mode/*") from collect_processed_read_counts_alignment_based
-
-		    output:
-		    file "${sample_name}.txt" into collect_results_alignment_based
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/extract_processed_reads.sh salmon_alignment_mode/*/aux_info/meta_info.json $sample_name salmon_alignment
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - Collect processed reads
-		 */
-
-		process collect_processed_reads_salmon_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based"
-		    tag "collect_processed_reads"
-
-		    label 'process_high' 
-		    
-		    input: 
-		    file process_reads from collect_results_alignment_based.collect()
-
-		    output:
-		    file "processed_reads_salmon_alignment.tsv" into mapping_stats_total_reads_alignment
-		    script:
-		    """
-		    cat $process_reads > processed_reads_salmon_alignment.tsv
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - Collect mapping stats
-		 */
-
-		process salmon_quantification_stats_salmon_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based"
-		    tag "quantification_stats_salmon"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table_host from host_quantification_mapping_stats_salmon_alignment_based
-		    file quant_table_pathogen from pathogen_quantification_mapping_stats_salmon_alignment_based
-		    val attribute from attribute_quant_stats_salmon_alignment
-		    file total_processed_reads from mapping_stats_total_reads_alignment
-		    file total_processed_reads_star from mapping_stats_total_processed_reads_alignment_for_salmon
-		    file total_raw_reads from collect_total_reads_raw_salmon_alignment.ifEmpty('.')
-
-		    output:
-		    file ('salmon_alignment_host_pathogen_total_reads.tsv') into salmon_mapped_stats_to_plot_alignment
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/mapping_stats.py -q_p $quant_table_pathogen -q_h $quant_table_host -total_processed $total_processed_reads -total_raw $total_raw_reads -a $attribute --star_processed $total_processed_reads_star -t salmon_alignment -o salmon_alignment_host_pathogen_total_reads.tsv
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - Plot mapping stats
-		 */
-
-
-		process plot_salmon_mapping_stats_host_pathogen_salmon_alignment_based {
-		    tag "$name2"
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based"
-
-		    label 'process_high'
-
-		    input:
-		    file(stats) from salmon_mapped_stats_to_plot_alignment
-
-		    output:
-		    file "*.tsv"
-		    file "*.pdf"
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_mapping_statistics_salmon_alignment.py -i $stats
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - Collect pathogen RNA class mapping stats
-		 */
-
-		process RNA_class_statistics_salmon_pathogen_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    tag "rna_class_stats_pathogen"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from pathogen_quantification_RNA_stats_salmon_alignment_based
-		    val attribute from host_annotations_RNA_class_stats_pathogen_alignment
-		    file gene_annotations from pathogen_annotations_RNA_class_stats_salmon_alignment
-
-		    output:
-		    file "pathogen_RNA_classes_percentage_*.tsv" into plot_RNA_stats_pathogen_alignment
-		    file "pathogen_RNA_classes_percentage_*.tsv" into plot_RNA_stats_pathogen_combined_alignment
-		    file "pathogen_RNA_classes_sum_counts_*.tsv"
-		    stdout plot_RNA_stats_pathogen_alignment_boolean
-		    stdout plot_RNA_stats_pathogen_combined_alignment_boolean
-
-		    shell:
-		    '''
-		    python !{workflow.projectDir}/bin/RNA_class_content.py -q !{quant_table} -a !{attribute} -annotations !{gene_annotations} -q_tool salmon -org pathogen 2>&1
-		    '''
-		}
-
-		/*
-		 * Salmon alignment-based mode  - Collect host RNA class mapping stats
-		 */
-
-		process RNA_class_statistics_salmon_host_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host", mode: params.publish_dir_mode
-		    tag "rna_class_stats_host"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from host_quantification_RNA_stats_salmon_alignment_based
-		    val attribute from attribute_host_RNA_class_stats_alignment
-		    file gene_annotations from host_annotations_RNA_class_stats_salmon_alignment
-		    file rna_classes_to_replace from RNA_classes_to_replace_alignment
-
-		    output:
-		    file "host_RNA_classes_percentage_*.tsv" into plot_RNA_stats_host_alignment
-		    file "host_RNA_classes_percentage_*.tsv" into plot_RNA_stats_host_combined_alignment
-		    file "host_RNA_classes_sum_counts_*.tsv"
-		    file "host_gene_types_groups_*"
-		    stdout plot_RNA_stats_host_alignment_boolean
-		    stdout plot_RNA_stats_host_combined_alignment_boolean
-
-		    shell:
-		    '''
-		    python !{workflow.projectDir}/bin/RNA_class_content.py -q !{quant_table} -a !{attribute} -annotations !{gene_annotations} -rna !{rna_classes_to_replace} -q_tool salmon -org host 2>&1
-		    '''
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - Plot pathogen RNA class mapping stats for each sample separately
-		 */
-
-		process plot_RNA_class_salmon_pathogen_each_alignment_based{
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen"
-		    tag "plot_rna_class_stats_path_sal"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_pathogen_alignment
-		    val plot_rna from plot_RNA_stats_pathogen_alignment_boolean
-
-		    output:
-		    file "*.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
-		    """
-		}
-
-		/*
-		 * Salmon alignment-based mode  - Plot host RNA class mapping stats for each sample separately
-		 */
-
-		process plot_RNA_class_salmon_host_each_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host"
-		    tag "plot_rna_class_stats_host_sal"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_host_alignment
-		    val plot_rna from plot_RNA_stats_host_alignment_boolean
-
-		    output:
-		    file "*.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
-		    """
-		}
-
-
-		/*
-		 * Salmon alignment-based mode  - Plot pathogen RNA class mapping stats for all samples
-		 */
-
-		process plot_RNA_class_salmon_pathogen_combined_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_pathogen"
-		    tag "plot_rna_class_stats_path_all"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_pathogen_combined_alignment
-		    val plot_rna from plot_RNA_stats_pathogen_combined_alignment_boolean
-
-		    output:
-		    file "RNA_class_stats_combined_pathogen.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org pathogen
-		    """
-		}
-
-		/*
-		 * Salmon alignment-based mode  - Plot host RNA class mapping stats for all samples
-		 */
-
-		process plot_RNA_class_salmon_host_combined_alignment_based {
-		    publishDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/salmon_alignment_based/RNA_classes_host"
-		    tag "plot_rna_class_stats_host_all"
-
-		    label 'process_high'
-
-		    input:
-		    file stats_table from plot_RNA_stats_host_combined_alignment
-		    val plot_rna from plot_RNA_stats_host_combined_alignment_boolean
-
-		    output:
-		    file "RNA_class_stats_combined_host.pdf"
-
-		    when:
-		    plot_rna.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org host
-		    """
-		}
-	}
+
+    /*
+     * Tximport - host
+     */
+
+    tximport_host_salmon_alignment(salmon_alignment_host_tximport, tximport_annotations_salmon_alignment)
+    salmon_files_to_combine_gene_level_alignment = tximport_host_salmon_alignment.out.out1
+
+
+    /*
+     * Salmon alignment-based mode - Combine host gene level quantification results estimated with Tximport
+     */
+
+    combine_host_quant_gene_level_salmon_alignment(salmon_files_to_combine_gene_level_alignment.collect())
+    quant_gene_level_host_add_annotations_salmon_alignment = combine_host_quant_gene_level_salmon_alignment.out.out1
+
+
+    /*
+     * Salmon alignment-based mode - Combine quantification results
+     */
+
+    combine_quantification_tables_salmon_alignment_mode(salmon_files_to_combine_alignment_mode.collect(), host_atr_collect_data_salmon_alignment_mode)
+    split_table_salmon_salmon_alignment = combine_quantification_tables_salmon_alignment_mode.out.out1
+
+
+    /*
+     * Salmon alignment-based mode - Split quantification tables into host and pathogen results
+     */
+
+
+    split_quantification_tables_salmon_salmon_alignment_mode(split_table_salmon_salmon_alignment, transcriptome_pathogen_to_split_table_salmon_alignment, transcriptome_host_to_split_table_salmon_alignment)
+    host_quantification_mapping_stats_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out1
+    host_quantification_RNA_stats_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out1
+    quant_host_add_annotations_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out1
+    quant_scatter_plot_host_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out1
+    pathogen_quantification_mapping_stats_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out2
+    pathogen_quantification_RNA_stats_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out2
+    quant_pathogen_add_annotations_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out2
+    quant_scatter_plot_pathogen_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out2
+    pathonen_tab = split_quantification_tables_salmon_salmon_alignment_mode.out.out3
+    scatterplots_pathogen_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out3
+    host_tab = split_quantification_tables_salmon_salmon_alignment_mode.out.out4
+    scatterplots_host_salmon_alignment_based = split_quantification_tables_salmon_salmon_alignment_mode.out.out4
+
+
+    /*
+     * Salmon alignment-based mode - Combine pathogen annotations with quantification results
+     */
+
+    combine_annotations_quant_pathogen_salmon_alignment_mode(quant_pathogen_add_annotations_alignment_based, annotation_pathogen_combine_quant_salmon_alignment_based, combine_annot_quant_pathogen_salmon_alignment_based)
+
+    /*
+     * Salmon alignment-based mode - Combine host annotations with quantification results
+     */
+
+    combine_annotations_quant_host_salmon_alignment_mode(quant_host_add_annotations_salmon_alignment_based, annotation_host_combine_quant_salmon_alignment_based, combine_annot_quant_host_salmon_alignment_based)
+
+    /*
+     * Salmon alignment-based mode - Combine host annotations with gene-level estimates
+     */
+
+    combine_annotations_quant_gene_level_salmon_alignment_mode(quant_gene_level_host_add_annotations_salmon_alignment, annotation_host_combine_quant_gene_level_salmon_alignment)
+
+
+    if(WorkflowSupport.enabled(params.mapping_statistics)) {
+
+        /*
+         * Extract processed reads from STAR log file
+         */
+
+        extract_processed_reads_STAR_for_salmon(collect_processed_read_counts_STAR_for_salmon)
+        collect_results_star_for_salmon = extract_processed_reads_STAR_for_salmon.out.out1
+
+        /*
+         * Collect STAR processed reads
+         */
+
+        collect_processed_reads_STAR_for_salmon(collect_results_star_for_salmon.collect())
+        mapping_stats_total_processed_reads_alignment_for_salmon = collect_processed_reads_STAR_for_salmon.out.out1
+
+
+        /*
+         * Salmon alignment-based mode  - plot scatter plots of technical replicates for pathogen
+         */
+
+        scatter_plot_pathogen_salmon_alignment_based(quant_scatter_plot_pathogen_salmon_alignment_based, atr_scatter_plot_pathogen_alignment, repl_scatter_plots_salmon_alignment_pathogen, scatterplots_pathogen_salmon_alignment_based)
+
+
+        /*
+         * Salmon alignment-based mode  - plot scatter plots of technical replicates for host
+         */
+
+        scatter_plot_host_salmon_alignment_based(quant_scatter_plot_host_salmon_alignment_based, atr_scatter_plot_host_alignment, repl_scatter_plots_salmon_alignment_host, scatterplots_host_salmon_alignment_based)
+
+
+        /*
+         * Salmon alignment-based mode  - Extract processed reads from log file
+         */
+
+        extract_processed_reads_salmon_alignment_based(collect_processed_read_counts_alignment_based)
+        collect_results_alignment_based = extract_processed_reads_salmon_alignment_based.out.out1
+
+
+        /*
+         * Salmon alignment-based mode  - Collect processed reads
+         */
+
+        collect_processed_reads_salmon_alignment_based(collect_results_alignment_based.collect())
+        mapping_stats_total_reads_alignment = collect_processed_reads_salmon_alignment_based.out.out1
+
+
+        /*
+         * Salmon alignment-based mode  - Collect mapping stats
+         */
+
+        salmon_quantification_stats_salmon_alignment_based(host_quantification_mapping_stats_salmon_alignment_based, pathogen_quantification_mapping_stats_salmon_alignment_based, attribute_quant_stats_salmon_alignment, mapping_stats_total_reads_alignment, mapping_stats_total_processed_reads_alignment_for_salmon, collect_total_reads_raw_salmon_alignment.ifEmpty([]))
+        salmon_mapped_stats_to_plot_alignment = salmon_quantification_stats_salmon_alignment_based.out.out1
+
+
+        /*
+         * Salmon alignment-based mode  - Plot mapping stats
+         */
+
+
+        plot_salmon_mapping_stats_host_pathogen_salmon_alignment_based(salmon_mapped_stats_to_plot_alignment)
+
+
+        /*
+         * Salmon alignment-based mode  - Collect pathogen RNA class mapping stats
+         */
+
+        RNA_class_statistics_salmon_pathogen_alignment_based(pathogen_quantification_RNA_stats_salmon_alignment_based, host_annotations_RNA_class_stats_pathogen_alignment, pathogen_annotations_RNA_class_stats_salmon_alignment)
+        plot_RNA_stats_pathogen_alignment = RNA_class_statistics_salmon_pathogen_alignment_based.out.out1
+        plot_RNA_stats_pathogen_combined_alignment = RNA_class_statistics_salmon_pathogen_alignment_based.out.out1
+        plot_RNA_stats_pathogen_alignment_boolean = RNA_class_statistics_salmon_pathogen_alignment_based.out.out3
+        plot_RNA_stats_pathogen_combined_alignment_boolean = RNA_class_statistics_salmon_pathogen_alignment_based.out.out3
+
+        /*
+         * Salmon alignment-based mode  - Collect host RNA class mapping stats
+         */
+
+        RNA_class_statistics_salmon_host_alignment_based(host_quantification_RNA_stats_salmon_alignment_based, attribute_host_RNA_class_stats_alignment, host_annotations_RNA_class_stats_salmon_alignment, RNA_classes_to_replace_alignment)
+        plot_RNA_stats_host_alignment = RNA_class_statistics_salmon_host_alignment_based.out.out1
+        plot_RNA_stats_host_combined_alignment = RNA_class_statistics_salmon_host_alignment_based.out.out1
+        plot_RNA_stats_host_alignment_boolean = RNA_class_statistics_salmon_host_alignment_based.out.out4
+        plot_RNA_stats_host_combined_alignment_boolean = RNA_class_statistics_salmon_host_alignment_based.out.out4
+
+
+        /*
+         * Salmon alignment-based mode  - Plot pathogen RNA class mapping stats for each sample separately
+         */
+
+        plot_RNA_class_salmon_pathogen_each_alignment_based(plot_RNA_stats_pathogen_alignment, plot_RNA_stats_pathogen_alignment_boolean)
+
+        /*
+         * Salmon alignment-based mode  - Plot host RNA class mapping stats for each sample separately
+         */
+
+        plot_RNA_class_salmon_host_each_alignment_based(plot_RNA_stats_host_alignment, plot_RNA_stats_host_alignment_boolean)
+
+
+        /*
+         * Salmon alignment-based mode  - Plot pathogen RNA class mapping stats for all samples
+         */
+
+        plot_RNA_class_salmon_pathogen_combined_alignment_based(plot_RNA_stats_pathogen_combined_alignment, plot_RNA_stats_pathogen_combined_alignment_boolean)
+
+        /*
+         * Salmon alignment-based mode  - Plot host RNA class mapping stats for all samples
+         */
+
+        plot_RNA_class_salmon_host_combined_alignment_based(plot_RNA_stats_host_combined_alignment, plot_RNA_stats_host_combined_alignment_boolean)
+    }
 }else{
-   Channel.empty()
-     .into {multiqc_star_for_salmon_alignment; multiqc_salmon_alignment_quant}
+   multiqc_star_for_salmon_alignment = Channel.empty()
+
+multiqc_salmon_alignment_quant = multiqc_star_for_salmon_alignment
 }
 
 
@@ -3590,373 +5035,112 @@ if (params.run_salmon_alignment_based_mode){
  */
 
 
-if(params.run_star) {
-
-	/*
-	 * STAR - build an index
-	 */
-
-	process STARindex {
-      publishDir "${params.outdir}/STAR", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/STAR" 
-	    tag "build_star_index"
-
- 
-	    label 'process_high'
-
-	    input:
-	    file(fasta) from host_pathogen_fasta_star_index
-	    file(gff) from gff_host_star_alignment_gff
-
-	    output:
-      file "index/*" into star_index_genome_alignment
-
-	    script:
-	    sjdbOverhang = params.sjdbOverhang
-	    star_index_params = params.star_index_params
-	    """
-	    mkdir index
-	    STAR --runThreadN ${task.cpus} --runMode genomeGenerate --genomeDir index/ --genomeFastaFiles $fasta --sjdbGTFfile $gff --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --sjdbOverhang $sjdbOverhang $star_index_params
-	    """
-	}
-
-	/*
-	 * STAR - alignment
-	 */
-
-	process ALIGNMENTstar {
-	    tag "${sample_name}"
-      publishDir "${params.outdir}/STAR", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/STAR" 
-
-      label 'process_high'
-	
-	    input:
-	    set val(sample_name),file(reads) from  trimming_results_star_htseq
-	    file(gff) from gff_host_star_htseq_alignment_gff.collect()
-	    file(index) from star_index_genome_alignment.collect()
-
-	    output:
-	    set val(sample_name), file("${sample_name}/${sample_name}Aligned*.out.bam") into star_aligned_u_m
-	    set val(sample_name), file("${sample_name}/${sample_name}Aligned*.out.bam") into alignment_unique_mapping_stats
-	    set val(sample_name), file("${sample_name}/${sample_name}Aligned*.out.bam") into alignment_crossmapped_extract
-	    file "${sample_name}/*" into multiqc_star_alignment
-	    set val(sample_name), file("${sample_name}/${sample_name}Log.final.out") into collect_processed_read_counts_STAR
-
-	    script:
-	    outSAMunmapped = params.outSAMunmapped
-	    outSAMattributes = params.outSAMattributes
-	    outFilterMultimapNmax = params.outFilterMultimapNmax
-	    outFilterType = params.outFilterType
-	    alignSJoverhangMin = params.alignSJoverhangMin
-	    alignSJDBoverhangMin = params.alignSJDBoverhangMin
-	    outFilterMismatchNmax = params.outFilterMismatchNmax
-	    outFilterMismatchNoverReadLmax = params.outFilterMismatchNoverReadLmax
-	    alignIntronMin = params.alignIntronMin
-	    alignIntronMax = params.alignIntronMax
-	    alignMatesGapMax = params.alignMatesGapMax
-	    outWigType = params.outWigType
-	    outWigStrand = params.outWigStrand
-	    limitBAMsortRAM = params.limitBAMsortRAM
-	    readFilesCommand = reads[0].toString().endsWith('.gz') ? "--readFilesCommand zcat" : ''
-	    winAnchorMultimapNmax = params.winAnchorMultimapNmax
-	    star_alignment_params = params.star_alignment_params
-
-	    if (params.single_end){
-	    """
-	    	mkdir $sample_name
-	    	STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn $reads --outSAMtype BAM SortedByCoordinate --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outWigType $outWigType --outWigStrand $outWigStrand --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_alignment_params
-	    """
-	    } else {
-	    """
-	    mkdir $sample_name
-	    STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn ${reads[0]} ${reads[1]} --outSAMtype BAM SortedByCoordinate --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outWigType $outWigType --outWigStrand $outWigStrand --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon exon --sjdbGTFtagExonParentTranscript Parent --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_alignment_params
-	    """
-	    }
-	}
-
-
-
-	if(params.mapping_statistics) {
-
-		/*
-		 * STAR - Remove cross mapped reads from bam file
-		 */
-
-		process remove_crossmapped_reads {
-		    tag "$sample_name"
-		    publishDir "${params.outdir}/STAR/multimapped_reads", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/STAR/multimapped_reads"
-
-                    label 'process_high'
-
-		    input:
-		    set val(sample_name), file(alignment) from alignment_crossmapped_extract
-		    file(host_reference) from reference_host_names_crossmapped_find.collect()
-		    file(pathogen_reference) from reference_pathogen_crossmapped_find.collect()
-
-
-		    output:
-		    set val(sample_name), file("${bam_file_without_crossmapped}") into alignment_multi_mapping_stats
-		    file "${cross_mapped_reads}" into count_crossmapped_reads
-
-		    script:
-		    bam_file_without_crossmapped = sample_name + "_no_crossmapped.bam"
-		    cross_mapped_reads = sample_name + "_cross_mapped_reads.txt"
-		    
-		    if (params.single_end){
-		    	"""
-		    	$workflow.projectDir/bin/remove_crossmapped_reads_BAM.sh $alignment $workflow.projectDir/bin $host_reference $pathogen_reference $cross_mapped_reads $bam_file_without_crossmapped
-		    	"""
-		    } else {
-		    	"""
-		    	$workflow.projectDir/bin/remove_crossmapped_read_pairs_BAM.sh $alignment $workflow.projectDir/bin $host_reference $pathogen_reference $cross_mapped_reads $bam_file_without_crossmapped
-		    	"""
-		    }
-		}
-
-
-		/*
-		 * STAR - Extract processed reads from log file
-		 */
-
-		process extract_processed_reads_STAR {
-		    publishDir "${params.outdir}/mapping_statistics/STAR/processed_reads", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR/processed_reads"
-		    tag "extract_processed_reads_STAR"
-
-	   	    label 'process_high'
-		   
-		    input: 
-		    set val(sample_name), file (Log_final_out) from collect_processed_read_counts_STAR
-
-		    output:
-		    file "${sample_name}.txt" into collect_results_star
-
-		    script:
-		    """
-		    $workflow.projectDir/bin/extract_processed_reads.sh $Log_final_out $sample_name star
-		    """
-		}
-
-
-		/*
-		 * STAR - Collect STAR processed reads
-		 */
-
-		process collect_processed_reads_STAR {
-		    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR"
-		    tag "collect_processed_reads_STAR"
-
-		    label 'process_high' 
-		    
-		    input: 
-		    file process_reads from collect_results_star.collect()
-
-		    output:
-		    file "processed_reads_star.tsv" into mapping_stats_total_processed_reads_alignment
-		    file "processed_reads_star.tsv" into mapping_stats_htseq_total_processed_reads_alignment
-
-		    script:
-		    """
-		    cat $process_reads > processed_reads_star.tsv
-		    """
-		}
-
-
-		/*
-		 * STAR - Count uniquely mapped reads
-		 */
-
-		process unique_mapping_stats_STAR {
-		    tag "$sample_name"
-		    publishDir "${params.outdir}/mapping_statistics/STAR/uniquely_mapped", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR/uniquely_mapped"
-
-		    label 'process_high'
-
-		    input:
-		    set val(sample_name), file(alignment) from alignment_unique_mapping_stats
-		    file(host_reference_names) from reference_host_names_uniquelymapped.collect()
-		    file(pathogen_reference_names) from reference_pathogen_names_uniquelymapped.collect()
-
-		    output:
-		    file("${name}") into STAR_mapping_stats_unique
-		   
-		    shell: 
-		    name = sample_name + '_uniquely_mapped.txt'
-		    if (params.single_end){
-		    '''
-		    !{workflow.projectDir}/bin/count_uniquely_mapped_reads.sh !{alignment} !{host_reference_names} !{pathogen_reference_names} !{sample_name} !{name}
-		    '''
-		    } else {
-		    '''
-		    !{workflow.projectDir}/bin/count_uniquely_mapped_read_pairs.sh !{alignment} !{host_reference_names} !{pathogen_reference_names} !{sample_name} !{name}
-		    '''
-		    }
-		}
-
-		/*
-		 * STAR - Collect uniquely mapped reads
-		 */
-
-		process collect_stats_STAR_uniquely_mapped {
-		    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR"
-		    tag "collect_uniq_mapped_reads_STAR"
-
-		    label 'process_high' 
-		    
-		    input: 
-		    file stats from STAR_mapping_stats_unique.collect()
-
-		    output:
-		    file "uniquely_mapped_reads_star.tsv" into mapping_stats_uniquely_mapped_star
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/combine_tables.py -i $stats -o uniquely_mapped_reads_star.tsv -s uniquely_mapped_reads
-		    """
-		}
-
-
-		/*
-		 * STAR - Count cross mapped reads 
-		 */
-
-		process count_crossmapped_reads {
-		    tag "count_crossmapped_reads"
-		    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR"
-
-		    label 'process_high'
-
-		    input:
-		    file(cross_mapped_reads) from count_crossmapped_reads.collect()
-
-		    output:
-                    file "cross_mapped_reads_sum.txt" into STAR_mapping_stats_cross_mapped
-		    
-		    script:
-		    """
-		    $workflow.projectDir/bin/count_cross_mapped_reads.sh $cross_mapped_reads
-		    """
-		}
-
-
-		/*
-		 * STAR - Count multi-mapped reads (multi_mapped reads without cross_mapped reads )
-		 */
-
-		process multi_mapping_stats {
-		    tag "$sample_name"
-		    publishDir "${params.outdir}/mapping_statistics/STAR/multi_mapped", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR/multi_mapped"
-
-		    label 'process_high'
-
-		    input:
-		    set val(sample_name),file(alignment) from alignment_multi_mapping_stats
-		    file(host_reference_names) from reference_host_names_multimapped.collect()
-		    file(pathogen_reference_names) from reference_pathogen_names_multimapped.collect()
-
-		    output:
-		    file("${name}") into STAR_mapping_stats_multi
-
-		    shell: 
-		    name = sample_name + '_multi_mapped.txt'
-		    if (params.single_end){
-		    '''
-		    !{workflow.projectDir}/bin/count_multi_mapped_reads.sh !{alignment} !{host_reference_names} !{pathogen_reference_names} !{sample_name} !{name}
-		    '''
-		    } else {
-		    '''
-		    !{workflow.projectDir}/bin/count_multi_mapped_read_pairs.sh !{alignment} !{host_reference_names} !{pathogen_reference_names} !{sample_name} !{name}
-		    '''
-		    }
-		}
-
-
-		/*
-		 * STAR - Collect multi-mapped reads 
-		 */
-
-		process collect_stats_STAR_multi_mapped {
-			    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
-			    storeDir "${params.outdir}/mapping_statistics/STAR"
-			    tag "collect_multi_mapped_reads_STAR"
-
-			    label 'process_high' 
-			    
-			    input: 
-			    file stats from STAR_mapping_stats_multi.collect()
-
-			    output:
-			    file "multi_mapped_reads_star.tsv" into mapping_stats_multi_mapped_star
-
-			    script:
-			    """
-			    python $workflow.projectDir/bin/combine_tables.py -i $stats -o multi_mapped_reads_star.tsv -s multi_mapped_reads
-			    """
-			}
-
-
-		/*
-		 * STAR - Collect mapping stats
-		 */
-
-		process star_mapping_stats {
-		    storeDir "${params.outdir}/mapping_statistics/STAR"
-		    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
-		    tag "star_mapping_stats"
-
-		    label 'process_high' 
-
-		    input:
-		    file total_raw_reads from collect_total_reads_raw_star.ifEmpty('.')
-		    file total_processed_reads from mapping_stats_total_processed_reads_alignment
-		    file uniquely_mapped_reads from mapping_stats_uniquely_mapped_star
-		    file multi_mapped_reads from mapping_stats_multi_mapped_star
-		    file cross_mapped_reads from STAR_mapping_stats_cross_mapped
-
-		    output:
-		    file ('star_mapping_stats.tsv') into star_mapped_stats_to_plot
-		    file ('star_mapping_stats.tsv') into mapping_stats_star_htseq_stats
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/mapping_stats.py -total_raw $total_raw_reads -total_processed $total_processed_reads -m_u $uniquely_mapped_reads -m_m $multi_mapped_reads -c_m $cross_mapped_reads -t star -o star_mapping_stats.tsv
-		    """
-		}
-
-		/*
-		 * STAR - Plot mapping stats
-		 */
-
-		process plot_star_mapping_stats {
-		    tag "plot_star_mapping_stats"
-		    publishDir "${params.outdir}/mapping_statistics/STAR", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/STAR"
-
-		    label 'process_high'
-
-		    input:
-		    file(stats) from star_mapped_stats_to_plot
-
-		    output:
-		    file "*.tsv"
-		    file "*.pdf"
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_mapping_stats_star.py -i $stats
-		    """
-		}
-	}
+if(WorkflowSupport.enabled(params.run_star)) {
+
+    /*
+     * STAR - build an index
+     */
+
+    STARindex(host_pathogen_fasta_star_index, gff_host_star_alignment_gff)
+    star_index_genome_alignment = STARindex.out.out1
+
+    /*
+     * STAR - alignment
+     */
+
+    ALIGNMENTstar(trimming_results_star_htseq, gff_host_star_htseq_alignment_gff.collect(), star_index_genome_alignment.collect())
+    star_aligned_u_m = ALIGNMENTstar.out.out1
+    alignment_unique_mapping_stats = ALIGNMENTstar.out.out1
+    alignment_crossmapped_extract = ALIGNMENTstar.out.out1
+    multiqc_star_alignment = ALIGNMENTstar.out.out2
+    collect_processed_read_counts_STAR = ALIGNMENTstar.out.out3
+
+
+
+    if(WorkflowSupport.enabled(params.mapping_statistics)) {
+
+        /*
+         * STAR - Remove cross mapped reads from bam file
+         */
+
+        remove_crossmapped_reads(alignment_crossmapped_extract, reference_host_names_crossmapped_find.collect(), reference_pathogen_crossmapped_find.collect())
+        alignment_multi_mapping_stats = remove_crossmapped_reads.out.out1
+        ch_count_crossmapped_reads = remove_crossmapped_reads.out.out2
+
+
+        /*
+         * STAR - Extract processed reads from log file
+         */
+
+        extract_processed_reads_STAR(collect_processed_read_counts_STAR)
+        collect_results_star = extract_processed_reads_STAR.out.out1
+
+
+        /*
+         * STAR - Collect STAR processed reads
+         */
+
+        collect_processed_reads_STAR(collect_results_star.collect())
+        mapping_stats_total_processed_reads_alignment = collect_processed_reads_STAR.out.out1
+        mapping_stats_htseq_total_processed_reads_alignment = collect_processed_reads_STAR.out.out1
+
+
+        /*
+         * STAR - Count uniquely mapped reads
+         */
+
+        unique_mapping_stats_STAR(alignment_unique_mapping_stats, reference_host_names_uniquelymapped.collect(), reference_pathogen_names_uniquelymapped.collect())
+        STAR_mapping_stats_unique = unique_mapping_stats_STAR.out.out1
+
+        /*
+         * STAR - Collect uniquely mapped reads
+         */
+
+        collect_stats_STAR_uniquely_mapped(STAR_mapping_stats_unique.collect())
+        mapping_stats_uniquely_mapped_star = collect_stats_STAR_uniquely_mapped.out.out1
+
+
+        /*
+         * STAR - Count cross mapped reads
+         */
+
+        count_crossmapped_reads(ch_count_crossmapped_reads.collect())
+        STAR_mapping_stats_cross_mapped = count_crossmapped_reads.out.out1
+
+
+        /*
+         * STAR - Count multi-mapped reads (multi_mapped reads without cross_mapped reads )
+         */
+
+        multi_mapping_stats(alignment_multi_mapping_stats, reference_host_names_multimapped.collect(), reference_pathogen_names_multimapped.collect())
+        STAR_mapping_stats_multi = multi_mapping_stats.out.out1
+
+
+        /*
+         * STAR - Collect multi-mapped reads
+         */
+
+        collect_stats_STAR_multi_mapped(STAR_mapping_stats_multi.collect())
+        mapping_stats_multi_mapped_star = collect_stats_STAR_multi_mapped.out.out1
+
+
+        /*
+         * STAR - Collect mapping stats
+         */
+
+        star_mapping_stats(collect_total_reads_raw_star.ifEmpty([]), mapping_stats_total_processed_reads_alignment, mapping_stats_uniquely_mapped_star, mapping_stats_multi_mapped_star, STAR_mapping_stats_cross_mapped)
+        star_mapped_stats_to_plot = star_mapping_stats.out.out1
+        mapping_stats_star_htseq_stats = star_mapping_stats.out.out1
+
+        /*
+         * STAR - Plot mapping stats
+         */
+
+        plot_star_mapping_stats(star_mapped_stats_to_plot)
+    }
 }else{
-   Channel.empty()
-     .set {multiqc_star_alignment}
+   multiqc_star_alignment = Channel.empty()
+
 }
 
 
@@ -3966,518 +5150,167 @@ if(params.run_star) {
  */
 
 
-if(params.run_htseq_uniquely_mapped){
+if(WorkflowSupport.enabled(params.run_htseq_uniquely_mapped)){
 
-	/*
-	 * HTSeq - quantification
-	 */
+    /*
+     * HTSeq - quantification
+     */
 
-	process HTseq_unique_mapping {
-	    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/HTSeq"
-	    tag "$sample_name"
+    HTseq_unique_mapping(quantification_gff_u_m.collect(), star_aligned_u_m, host_gff_attribute_htseq, stranded_htseq_unique)
+    htseq_files_to_combine = HTseq_unique_mapping.out.out1
+    multiqc_htseq_unique = HTseq_unique_mapping.out.out1
 
-            label 'process_high'
 
-	    input:
-	    file(gff) from quantification_gff_u_m.collect()
-	    set val(sample_name), file(st) from star_aligned_u_m
-	    val(host_attribute) from host_gff_attribute_htseq
-	    val(stranded) from stranded_htseq_unique
-
-
-	    output:
-	    file ("$name_file2") into htseq_files_to_combine
-	    file ("$name_file2") into multiqc_htseq_unique
-
-	    script:
-	    name_file2 = sample_name + "_count_u_m.txt"
-	    host_attr = host_attribute
-	    max_reads_in_buffer = params.max_reads_in_buffer
-	    minaqual = params.minaqual
-	    htseq_params = params.htseq_params
-	    """
-	    htseq-count -n $task.cpus -t quant -f bam -r pos $st $gff -i $host_attr -s $stranded --max-reads-in-buffer=$max_reads_in_buffer -a $minaqual $htseq_params > $name_file2
-	    sed -i '1{h;s/.*/'"$sample_name"'/;G}' "$name_file2"
-	    """
-	}
-
-
-	/*
-	 * HTSeq - combine quantification results
-	 */
-
-	htseq_files_to_combine
-	    .collect()
-	    .set { htseq_result_quantification }
-
-	process combine_quantification_tables_htseq_uniquely_mapped {
-	    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/HTSeq"
-	    tag "comb_quants_htseq_uniq_mapped"
-
-            label 'process_high'
-
-	    input: 
-	    file input_quantification from htseq_result_quantification
-	    val(host_attribute) from host_gff_attribute_htseq_combine
-
-	    output:
-	    file "quantification_results_*.tsv" into htseq_result_quantification_TPM
-
-	    script:
-	    """
-	    python $workflow.projectDir/bin/collect_quantification_data.py -i $input_quantification -q htseq -a $host_attribute 
-	    """
-	}
-
-
-	/*
-	 * HTSeq - Calculate TPM values 
-	 */
-
-	process htseq_uniquely_mapped_TPM {
-	    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/HTSeq"
-	    tag "htseq_uniquely_mapped_TPM"
-
-            label 'process_high'
-
-	    input: 
-	    file input_quantification from htseq_result_quantification_TPM
-	    val(host_attribute) from host_gff_attribute_htseq_TPM
-	    file gff_host from gff_host_to_TPM
-	    file gff_pathogen from gff_pathogen_to_TPM
-
-	    output:
-	    file "quantification_results_uniquely_mapped_NumReads_TPM.tsv" into split_table_htseq_host
-	    file "quantification_results_uniquely_mapped_NumReads_TPM.tsv" into split_table_htseq_pathogen
-
-	    script:
-	    """
-	    $workflow.projectDir/bin/calculate_TPM_HTSeq.R $input_quantification $host_attribute $gff_pathogen $gff_host
-	    """
-	}
-
-
-	/*
-	 * HTSeq - Split quantification tables into host and pathogen results
-	 */
-
-
-	process split_quantification_tables_htseq_uniquely_mapped {
-	    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
-	    tag "split_quants_uniq_mapped_host"
-
-            label 'process_high'
-
-	    input:
-	    file quant_table from split_table_htseq_host
-	    file host_annotations from annotation_host_split_quant_htseq
-	    file pathogen_annotations from annotation_pathogen_split_quant_htseq
-
-	    output:
-	    file 'host_quantification_uniquely_mapped_htseq.tsv' into host_quantification_stats_htseq
-	    file 'host_quantification_uniquely_mapped_htseq.tsv' into host_quantification_stats_htseq_total
-	    file 'host_quantification_uniquely_mapped_htseq.tsv' into host_htseq_quantification_RNA_stats
-	    file 'host_quantification_uniquely_mapped_htseq.tsv' into quant_host_add_annotations_htseq_u_m
-	    file 'host_quantification_uniquely_mapped_htseq.tsv' into quant_scatter_plot_host_htseq_u_m
-	    file 'pathogen_quantification_uniquely_mapped_htseq.tsv' into pathogen_quantification_stats_htseq
-	    file 'pathogen_quantification_uniquely_mapped_htseq.tsv' into pathogen_quantification_stats_htseq_total
-	    file 'pathogen_quantification_uniquely_mapped_htseq.tsv' into pathogen_htseq_quantification_RNA_stats
-	    file 'pathogen_quantification_uniquely_mapped_htseq.tsv' into quant_pathogen_add_annotations_htseq_u_m
-	    file 'pathogen_quantification_uniquely_mapped_htseq.tsv' into quant_scatter_plot_pathogen_htseq_u_m
-	    env pathonen_tab into pathonen_tab into scatterplots_pathogen_htseq
-	    env host_tab into host_tab into scatterplots_host_htseq
-
-	    script:
-	    """
-	    $workflow.projectDir/bin/split_quant_tables.sh $quant_table $host_annotations $pathogen_annotations quantification_uniquely_mapped_htseq.tsv
-            pathonen_tab=\$(if [ \$(cat pathogen_quantification_uniquely_mapped_htseq.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
-            host_tab=\$(if [ \$(cat host_quantification_uniquely_mapped_htseq.tsv | wc -l) -gt 1  ]; then echo "true"; else echo "false"; fi)
-	    """
-	}
-
-
-	/*
-	 * HTSeq - Combine pathogen annotations with quantification results
-	 */
-
-	process combine_annotations_quant_pathogen_uniquely_mapped_host {
-	    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/HTSeq"
-	    tag "comb_annots_quant_pathogen"
-	    
-	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_pathogen_add_annotations_htseq_u_m
-	    file annotation_table from annotation_pathogen_combine_quant_htseq_u_m
-	    val attribute from combine_annot_quant_pathogen_host_gff_attribute
-
-	    output:
-	    file "pathogen_combined_quant_annotations.tsv"
-
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org pathogen
-	    """
-	}
-
-
-	/*
-	 * HTSeq - Combine host annotations with quantification results
-	 */
-
-	process combine_annotations_quant_host_uniquely_mapped_host {
-	    publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
-	    storeDir "${params.outdir}/HTSeq"
-	    tag "comb_annots_quant_host"
-
-	    label 'process_high'
-	   
-	    input: 
-	    file quantification_table from quant_host_add_annotations_htseq_u_m
-	    file annotation_table from annotation_host_combine_quant_htseq
-	    val attribute from combine_annot_quant_pathogen_host_gff_attribute
-
-	    output:
-	    file "host_combined_quant_annotations.tsv"
-
-	    script:
-	    """
-	    $workflow.projectDir/bin/combine_quant_annotations.py -q $quantification_table -annotations $annotation_table -a $attribute -org host
-	    """
-	}
-
-
-	if(params.mapping_statistics) {
-
-		/*
-	 	 * HTSeq - Plot scatter plots of technical replicates for pathogen
-	 	 */
-
-		process scatter_plot_pathogen_htseq {
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/scatter_plots", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq/scatter_plots"
-		    tag "scatter_plot_pathogen_htseq"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from quant_scatter_plot_pathogen_htseq_u_m
-		    val attribute from atr_scatter_plot_pathogen_htseq_u_m
-		    val replicates from repl_scatter_plots_htseq_pathogen
-		    val pathogen_table_non_empty from scatterplots_pathogen_htseq
-
-		    output:
-		    file ('*.pdf')
-
-		    when:
-		    replicates.toBoolean()
-		    pathogen_table_non_empty.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org pathogen
-		    """
-		}
-
-
-		/*
-	 	 * HTSeq - Plot scatter plots of technical replicates for host
-	 	 */
-
-
-		process scatter_plot_host_htseq {
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/scatter_plots", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq/scatter_plots"
-		    tag "scatter_plot_host_htseq"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table from quant_scatter_plot_host_htseq_u_m
-		    val attribute from atr_scatter_plot_host_htseq_u_m
-		    val replicates from repl_scatter_plots_htseq_host
-		    val host_table_non_empty from scatterplots_host_htseq
-
-		    output:
-		    file ('*.pdf')
-
-		    when:
-		    replicates.toBoolean()
-		    host_table_non_empty.toBoolean()
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/scatter_plots.py -q $quant_table -a $attribute -org host 
-		    """
-		}
-
-
-		/*
-	 	 * HTSeq - Collect mapping and quantification stats
-	 	 */
-
-
-		process htseq_quantification_stats_uniquely_mapped {
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq"
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq", mode: params.publish_dir_mode
-		    tag "quantification_stats_htseq"
-
-		    label 'process_high'
-
-		    input:
-		    file quant_table_host from host_quantification_stats_htseq_total
-		    file quant_table_pathogen from pathogen_quantification_stats_htseq_total
-		    val attribute from host_gff_attribute_mapping_stats_htseq
-		    file star_stats from mapping_stats_star_htseq_stats
-
-		    output:
-		    file ('htseq_uniquely_mapped_reads_stats.tsv') into htseq_mapped_stats_to_plot
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/mapping_stats.py -q_p $quant_table_pathogen -q_h $quant_table_host -a $attribute  -star $star_stats -t htseq -o htseq_uniquely_mapped_reads_stats.tsv
-		    """
-		}
-
-
-		/*
-	 	 * HTSeq - Plot mapping and stats
-	 	 */
-
-		process plot_mapping_stats_host_pathogen_htseq_uniquely_mapped{
-		    tag "$name2"
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq"
-
-		    label 'process_high'
-
-		    input:
-		    file(stats) from htseq_mapped_stats_to_plot
-
-		    output:
-		    file "*.tsv"
-		    file "*.pdf"
-
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_mapping_stats_htseq.py -i $stats
-		    """
-		}
-
-
-		/*
-	 	 * HTSeq - Collect pathogen RNA class mapping stats
-	 	 */
-
-		process RNA_class_statistics_htseq_uniquely_mapped_pathogen {
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    tag "rna_class_stats_htseq_pathogen"
+    /*
+     * HTSeq - combine quantification results
+     */
 
-		    label 'process_high'
+    htseq_result_quantification = htseq_files_to_combine
+        .collect()
 
-		    input:
-		    file quant_table from pathogen_htseq_quantification_RNA_stats
-		    val attribute from host_gff_attribute_RNA_class_pathogen_htseq
-		    file gene_annotations from pathogen_annotations_RNA_class_stats_htseq
-
-
-		    output:
-		    file "pathogen_RNA_classes_percentage_*.tsv" into plot_RNA_stats_pathogen_htseq_u_m
-		    file "pathogen_RNA_classes_percentage_*.tsv" into plot_RNA_stats_pathogen_combined_htseq_u_m
-		    file "pathogen_RNA_classes_sum_counts_*.tsv"
-		    stdout plot_RNA_stats_pathogen_htseq_u_m_boolean
-		    stdout plot_RNA_stats_pathogen_combined_htseq_u_m_boolean
 
-		    shell:
-		    '''
-		    python !{workflow.projectDir}/bin/RNA_class_content.py -q !{quant_table} -a !{attribute} -annotations !{gene_annotations} -q_tool htseq -org pathogen 2>&1
-		    '''
-		}
+    combine_quantification_tables_htseq_uniquely_mapped(htseq_result_quantification, host_gff_attribute_htseq_combine)
+    htseq_result_quantification_TPM = combine_quantification_tables_htseq_uniquely_mapped.out.out1
 
 
-		/*
-	 	 * HTSeq - Collect host RNA class mapping stats
-	 	 */
+    /*
+     * HTSeq - Calculate TPM values
+     */
 
-		process RNA_class_statistics_htseq_uniquely_mapped_host {
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host", mode: params.publish_dir_mode
-		    tag "rna_class_stats_htseq_host"
+    htseq_uniquely_mapped_TPM(htseq_result_quantification_TPM, host_gff_attribute_htseq_TPM, gff_host_to_TPM, gff_pathogen_to_TPM)
+    split_table_htseq_host = htseq_uniquely_mapped_TPM.out.out1
+    split_table_htseq_pathogen = htseq_uniquely_mapped_TPM.out.out1
 
-		    label 'process_high'
 
-		    input:
-		    file quant_table from host_htseq_quantification_RNA_stats
-		    val attribute from host_gff_attribute_RNA_class_host_htseq
-		    file gene_annotations from host_annotations_RNA_class_stats_htseq
-		    file rna_classes_to_replace from RNA_classes_to_replace_htseq_uniquely_mapped
+    /*
+     * HTSeq - Split quantification tables into host and pathogen results
+     */
 
-		    output:
-		    file "host_RNA_classes_percentage_*.tsv" into plot_RNA_stats_host_htseq_u_m
-		    file "host_RNA_classes_percentage_*.tsv" into plot_RNA_stats_host_combined_htseq_u_m
-		    file "host_RNA_classes_sum_counts_*.tsv"
-		    file "host_gene_types_groups_*"
-		    stdout plot_RNA_stats_host_htseq_u_m_boolean
-		    stdout plot_RNA_stats_host_combined_htseq_u_m_boolean
 
-		    shell:
-		    '''
-		    python !{workflow.projectDir}/bin/RNA_class_content.py -q !{quant_table} -a !{attribute} -annotations !{gene_annotations} -rna !{rna_classes_to_replace} -q_tool htseq -org host 2>&1
-		    '''
-		}
+    split_quantification_tables_htseq_uniquely_mapped(split_table_htseq_host, annotation_host_split_quant_htseq, annotation_pathogen_split_quant_htseq)
+    host_quantification_stats_htseq = split_quantification_tables_htseq_uniquely_mapped.out.out1
+    host_quantification_stats_htseq_total = split_quantification_tables_htseq_uniquely_mapped.out.out1
+    host_htseq_quantification_RNA_stats = split_quantification_tables_htseq_uniquely_mapped.out.out1
+    quant_host_add_annotations_htseq_u_m = split_quantification_tables_htseq_uniquely_mapped.out.out1
+    quant_scatter_plot_host_htseq_u_m = split_quantification_tables_htseq_uniquely_mapped.out.out1
+    pathogen_quantification_stats_htseq = split_quantification_tables_htseq_uniquely_mapped.out.out2
+    pathogen_quantification_stats_htseq_total = split_quantification_tables_htseq_uniquely_mapped.out.out2
+    pathogen_htseq_quantification_RNA_stats = split_quantification_tables_htseq_uniquely_mapped.out.out2
+    quant_pathogen_add_annotations_htseq_u_m = split_quantification_tables_htseq_uniquely_mapped.out.out2
+    quant_scatter_plot_pathogen_htseq_u_m = split_quantification_tables_htseq_uniquely_mapped.out.out2
+    pathonen_tab = split_quantification_tables_htseq_uniquely_mapped.out.out3
+    scatterplots_pathogen_htseq = split_quantification_tables_htseq_uniquely_mapped.out.out3
+    host_tab = split_quantification_tables_htseq_uniquely_mapped.out.out4
+    scatterplots_host_htseq = split_quantification_tables_htseq_uniquely_mapped.out.out4
 
 
-		/*
-	 	 * HTSeq - Plot pathogen RNA class mapping stats for each sample separately
-	 	 */
+    /*
+     * HTSeq - Combine pathogen annotations with quantification results
+     */
 
-		process plot_RNA_class_htseq_uniquely_mapped_pathogen_each{
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen"
-		    tag "plot_rna_stats_htseq_pathogen"
+    combine_annotations_quant_pathogen_uniquely_mapped_host(quant_pathogen_add_annotations_htseq_u_m, annotation_pathogen_combine_quant_htseq_u_m, combine_annot_quant_pathogen_host_gff_attribute)
 
-		    label 'process_high'
 
-		    input:
-		    file stats_table from plot_RNA_stats_pathogen_htseq_u_m
-		    val plot_rna from plot_RNA_stats_pathogen_htseq_u_m_boolean
+    /*
+     * HTSeq - Combine host annotations with quantification results
+     */
 
-		    output:
-		    file "*.pdf"
+    combine_annotations_quant_host_uniquely_mapped_host(quant_host_add_annotations_htseq_u_m, annotation_host_combine_quant_htseq, combine_annot_quant_pathogen_host_gff_attribute)
 
-		    when:
-		    plot_rna.toBoolean()
 
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
-		    """
-		}
+    if(WorkflowSupport.enabled(params.mapping_statistics)) {
 
+        /*
+     	 * HTSeq - Plot scatter plots of technical replicates for pathogen
+     	 */
 
-		/*
-	 	 * HTSeq - Plot host RNA class mapping stats for each sample separately
-	 	 */
+        scatter_plot_pathogen_htseq(quant_scatter_plot_pathogen_htseq_u_m, atr_scatter_plot_pathogen_htseq_u_m, repl_scatter_plots_htseq_pathogen, scatterplots_pathogen_htseq)
 
-		process plot_RNA_class_htseq_uniquely_mapped_host_each {
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host"
-		    tag "plot_rna_stats_htseq_host"
 
-		    label 'process_high'
+        /*
+     	 * HTSeq - Plot scatter plots of technical replicates for host
+     	 */
 
-		    input:
-		    file stats_table from plot_RNA_stats_host_htseq_u_m
-		    val plot_rna from plot_RNA_stats_host_htseq_u_m_boolean
 
-		    output:
-		    file "*.pdf"
+        scatter_plot_host_htseq(quant_scatter_plot_host_htseq_u_m, atr_scatter_plot_host_htseq_u_m, repl_scatter_plots_htseq_host, scatterplots_host_htseq)
 
-		    when:
-		    plot_rna.toBoolean()
 
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_each.py -i $stats_table
-		    """
-		}
+        /*
+     	 * HTSeq - Collect mapping and quantification stats
+     	 */
 
 
-		/*
-	 	 * HTSeq - Plot pathogen RNA class mapping stats for all samples
-	 	 */
+        htseq_quantification_stats_uniquely_mapped(host_quantification_stats_htseq_total, pathogen_quantification_stats_htseq_total, host_gff_attribute_mapping_stats_htseq, mapping_stats_star_htseq_stats)
+        htseq_mapped_stats_to_plot = htseq_quantification_stats_uniquely_mapped.out.out1
 
-		process plot_RNA_class_htseq_uniquely_mapped_pathogen_combined {
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_pathogen"
-		    tag "plt_rna_stats_htseq_pathgn_all"
 
-		    label 'process_high'
+        /*
+     	 * HTSeq - Plot mapping and stats
+     	 */
 
-		    input:
-		    file stats_table from plot_RNA_stats_pathogen_combined_htseq_u_m
-		    val plot_rna from plot_RNA_stats_pathogen_combined_htseq_u_m_boolean
+        plot_mapping_stats_host_pathogen_htseq_uniquely_mapped(htseq_mapped_stats_to_plot)
 
-		    output:
-		    file "RNA_class_stats_combined_pathogen.pdf"
 
-		    when:
-		    plot_rna.toBoolean()
+        /*
+     	 * HTSeq - Collect pathogen RNA class mapping stats
+     	 */
 
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org pathogen
-		    """
-		}
+        RNA_class_statistics_htseq_uniquely_mapped_pathogen(pathogen_htseq_quantification_RNA_stats, host_gff_attribute_RNA_class_pathogen_htseq, pathogen_annotations_RNA_class_stats_htseq)
+        plot_RNA_stats_pathogen_htseq_u_m = RNA_class_statistics_htseq_uniquely_mapped_pathogen.out.out1
+        plot_RNA_stats_pathogen_combined_htseq_u_m = RNA_class_statistics_htseq_uniquely_mapped_pathogen.out.out1
+        plot_RNA_stats_pathogen_htseq_u_m_boolean = RNA_class_statistics_htseq_uniquely_mapped_pathogen.out.out3
+        plot_RNA_stats_pathogen_combined_htseq_u_m_boolean = RNA_class_statistics_htseq_uniquely_mapped_pathogen.out.out3
 
-		/*
-	 	 * HTSeq - Plot host RNA class mapping stats for all samples
-	 	 */
 
-		process plot_RNA_class_htseq_uniquely_host_combined {
-		    publishDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host", mode: params.publish_dir_mode
-		    storeDir "${params.outdir}/mapping_statistics/HTSeq/RNA_classes_host"
-		    tag "plt_rna_stats_htseq_host_all"
+        /*
+     	 * HTSeq - Collect host RNA class mapping stats
+     	 */
 
-		    label 'process_high'
+        RNA_class_statistics_htseq_uniquely_mapped_host(host_htseq_quantification_RNA_stats, host_gff_attribute_RNA_class_host_htseq, host_annotations_RNA_class_stats_htseq, RNA_classes_to_replace_htseq_uniquely_mapped)
+        plot_RNA_stats_host_htseq_u_m = RNA_class_statistics_htseq_uniquely_mapped_host.out.out1
+        plot_RNA_stats_host_combined_htseq_u_m = RNA_class_statistics_htseq_uniquely_mapped_host.out.out1
+        plot_RNA_stats_host_htseq_u_m_boolean = RNA_class_statistics_htseq_uniquely_mapped_host.out.out4
+        plot_RNA_stats_host_combined_htseq_u_m_boolean = RNA_class_statistics_htseq_uniquely_mapped_host.out.out4
 
-		    input:
-		    file stats_table from plot_RNA_stats_host_combined_htseq_u_m
-		    val plot_rna from plot_RNA_stats_host_combined_htseq_u_m_boolean
 
-		    output:
-		    file "RNA_class_stats_combined_host.pdf"
+        /*
+     	 * HTSeq - Plot pathogen RNA class mapping stats for each sample separately
+     	 */
 
-		    when:
-		    plot_rna.toBoolean()
+        plot_RNA_class_htseq_uniquely_mapped_pathogen_each(plot_RNA_stats_pathogen_htseq_u_m, plot_RNA_stats_pathogen_htseq_u_m_boolean)
 
-		    script:
-		    """
-		    python $workflow.projectDir/bin/plot_RNA_class_stats_combined.py -i $stats_table -org host
-		    """
-		}
+
+        /*
+     	 * HTSeq - Plot host RNA class mapping stats for each sample separately
+     	 */
+
+        plot_RNA_class_htseq_uniquely_mapped_host_each(plot_RNA_stats_host_htseq_u_m, plot_RNA_stats_host_htseq_u_m_boolean)
+
+
+        /*
+     	 * HTSeq - Plot pathogen RNA class mapping stats for all samples
+     	 */
+
+        plot_RNA_class_htseq_uniquely_mapped_pathogen_combined(plot_RNA_stats_pathogen_combined_htseq_u_m, plot_RNA_stats_pathogen_combined_htseq_u_m_boolean)
+
+        /*
+     	 * HTSeq - Plot host RNA class mapping stats for all samples
+     	 */
+
+        plot_RNA_class_htseq_uniquely_host_combined(plot_RNA_stats_host_combined_htseq_u_m, plot_RNA_stats_host_combined_htseq_u_m_boolean)
 
 }
 }else{
-   Channel.empty()
-     .set {multiqc_htseq_unique}
+   multiqc_htseq_unique = Channel.empty()
+
 }
 
 
 
 
-process multiqc {
-    publishDir "${params.outdir}/MultiQC", mode: params.publish_dir_mode
-    
-    input:
-    file (multiqc_config) from ch_multiqc_config
-    file (mqc_custom_config) from ch_multiqc_custom_config.collect().ifEmpty([])
-    file ('fastqc/*') from ch_fastqc_results.last().collect().ifEmpty([]) 
-    file ('fastqc_after_trimming/*') from ch_fastqc_trimmed_results.last().collect().ifEmpty([])
-    file ('salmon/*') from multiqc_salmon_quant.collect().ifEmpty([])
-    file ('salmon_alignment_mode/*') from multiqc_salmon_alignment_quant.collect().ifEmpty([])
-    file ('STAR/*') from multiqc_star_alignment.collect().ifEmpty([])
-    file ('STAR_for_salmon/*') from multiqc_star_for_salmon_alignment.collect().ifEmpty([])
-    file ('uniquely_mapped/*') from multiqc_htseq_unique.collect().ifEmpty([])
-    file ('software_versions/*') from ch_software_versions_yaml.collect()
-    file workflow_summary from ch_workflow_summary.collectFile(name: "workflow_summary_mqc.yaml")
-
-    output:
-    file "*multiqc_report.html" into ch_multiqc_report
-    file "*_data"
-    file "multiqc_plots"
-
-    script:
-    rtitle = custom_runName ? "--title \"$custom_runName\"" : ''
-    rfilename = custom_runName ? "--filename " + custom_runName.replaceAll('\\W','_').replaceAll('_+','_') + "_multiqc_report" : ''
-    custom_config_file = params.multiqc_config ? "--config $mqc_custom_config" : ''
-    """
-    multiqc -d --export -f $rtitle $rfilename $custom_config_file . 
-    """
-}
+multiqc(custom_runName, ch_multiqc_config, ch_multiqc_custom_config.collect().ifEmpty([]), ch_fastqc_results.collect().ifEmpty([]), ch_fastqc_trimmed_results.collect().ifEmpty([]), multiqc_salmon_quant.collect().ifEmpty([]), multiqc_salmon_alignment_quant.collect().ifEmpty([]), multiqc_star_alignment.collect().ifEmpty([]), multiqc_star_for_salmon_alignment.collect().ifEmpty([]), multiqc_htseq_unique.collect().ifEmpty([]), ch_software_versions_yaml.collect(), ch_workflow_summary.collectFile(name: "workflow_summary_mqc.yaml"))
+ch_multiqc_report = multiqc.out.out1
+ch_multiqc_report.subscribe { report -> completion.multiqcReport = report }
 
 
 /*
@@ -4485,186 +5318,16 @@ process multiqc {
  */
 
 
-process output_documentation {
-    publishDir "${params.outdir}/pipeline_info", mode: params.publish_dir_mode
-
-    input:
-    file output_docs from ch_output_docs
-
-    output:
-    file "results_description.html"
-//    file images from ch_output_docs_images
-
-    script:
-    """
-    markdown_to_html.py $output_docs -o results_description.html
-    """
-}
+output_documentation(ch_output_docs)
 
 
 
 
 
 
-/*
- * Completion e-mail notification
- */
-workflow.onComplete {
 
-    // Set up the e-mail variables
-    def subject = "[nf-core/dualrnaseq] Successful: $workflow.runName"
-    if (!workflow.success) {
-        subject = "[nf-core/dualrnaseq] FAILED: $workflow.runName"
-    }
-    def email_fields = [:]
-    email_fields['version'] = workflow.manifest.version
-    email_fields['runName'] = custom_runName ?: workflow.runName
-    email_fields['success'] = workflow.success
-    email_fields['dateComplete'] = workflow.complete
-    email_fields['duration'] = workflow.duration
-    email_fields['exitStatus'] = workflow.exitStatus
-    email_fields['errorMessage'] = (workflow.errorMessage ?: 'None')
-    email_fields['errorReport'] = (workflow.errorReport ?: 'None')
-    email_fields['commandLine'] = workflow.commandLine
-    email_fields['projectDir'] = workflow.projectDir
-    email_fields['summary'] = summary
-    email_fields['summary']['Date Started'] = workflow.start
-    email_fields['summary']['Date Completed'] = workflow.complete
-    email_fields['summary']['Pipeline script file path'] = workflow.scriptFile
-    email_fields['summary']['Pipeline script hash ID'] = workflow.scriptId
-    if (workflow.repository) email_fields['summary']['Pipeline repository Git URL'] = workflow.repository
-    if (workflow.commitId) email_fields['summary']['Pipeline repository Git Commit'] = workflow.commitId
-    if (workflow.revision) email_fields['summary']['Pipeline Git branch/tag'] = workflow.revision
-    email_fields['summary']['Nextflow Version'] = workflow.nextflow.version
-    email_fields['summary']['Nextflow Build'] = workflow.nextflow.build
-    email_fields['summary']['Nextflow Compile Timestamp'] = workflow.nextflow.timestamp
-
-    // On success try attach the multiqc report
-    def mqc_report = null
-    try {
-        if (workflow.success) {
-            mqc_report = ch_multiqc_report.getVal()
-            if (mqc_report.getClass() == ArrayList) {
-                log.warn "[nf-core/dualrnaseq] Found multiple reports from process 'multiqc', will use only one"
-                mqc_report = mqc_report[0]
-            }
-        }
-    } catch (all) {
-        log.warn "[nf-core/dualrnaseq] Could not attach MultiQC report to summary email"
+    workflow.onComplete = {
+        WorkflowSupport.onComplete(params, workflow, nextflow, log, completion, projectDir, file("${params.outdir}/pipeline_info"))
     }
 
-    // Check if we are only sending emails on failure
-    email_address = params.email
-    if (!params.email && params.email_on_fail && !workflow.success) {
-        email_address = params.email_on_fail
-    }
-
-    // Render the TXT template
-    def engine = new groovy.text.GStringTemplateEngine()
-    def tf = new File("$projectDir/assets/email_template.txt")
-    def txt_template = engine.createTemplate(tf).make(email_fields)
-    def email_txt = txt_template.toString()
-
-    // Render the HTML template
-    def hf = new File("$projectDir/assets/email_template.html")
-    def html_template = engine.createTemplate(hf).make(email_fields)
-    def email_html = html_template.toString()
-
-    // Render the sendmail template
-    def smail_fields = [ email: email_address, subject: subject, email_txt: email_txt, email_html: email_html, projectDir: "$projectDir", mqcFile: mqc_report, mqcMaxSize: params.max_multiqc_email_size.toBytes() ]
-    def sf = new File("$projectDir/assets/sendmail_template.txt")
-    def sendmail_template = engine.createTemplate(sf).make(smail_fields)
-    def sendmail_html = sendmail_template.toString()
-
-    // Send the HTML e-mail
-    if (email_address) {
-        try {
-            if (params.plaintext_email) { throw GroovyException('Send plaintext e-mail, not HTML') }
-            // Try to send HTML e-mail using sendmail
-            [ 'sendmail', '-t' ].execute() << sendmail_html
-            log.info "[nf-core/dualrnaseq] Sent summary e-mail to $email_address (sendmail)"
-        } catch (all) {
-            // Catch failures and try with plaintext
-            def mail_cmd = [ 'mail', '-s', subject, '--content-type=text/html', email_address ]
-            if ( mqc_report.size() <= params.max_multiqc_email_size.toBytes() ) {
-              mail_cmd += [ '-A', mqc_report ]
-            }
-            mail_cmd.execute() << email_html
-            log.info "[nf-core/dualrnaseq] Sent summary e-mail to $email_address (mail)"
-        }
-    }
-
-    // Write summary e-mail HTML to a file
-    def output_d = new File("${params.outdir}/pipeline_info/")
-    if (!output_d.exists()) {
-        output_d.mkdirs()
-    }
-    def output_hf = new File(output_d, "pipeline_report.html")
-    output_hf.withWriter { w -> w << email_html }
-    def output_tf = new File(output_d, "pipeline_report.txt")
-    output_tf.withWriter { w -> w << email_txt }
-
-    c_green = params.monochrome_logs ? '' : "\033[0;32m";
-    c_purple = params.monochrome_logs ? '' : "\033[0;35m";
-    c_red = params.monochrome_logs ? '' : "\033[0;31m";
-    c_reset = params.monochrome_logs ? '' : "\033[0m";
-
-    if (workflow.stats.ignoredCount > 0 && workflow.success) {
-        log.info "-${c_purple}Warning, pipeline completed, but with errored process(es) ${c_reset}-"
-        log.info "-${c_red}Number of ignored errored process(es) : ${workflow.stats.ignoredCount} ${c_reset}-"
-        log.info "-${c_green}Number of successfully ran process(es) : ${workflow.stats.succeedCount} ${c_reset}-"
-    }
-
-    if (workflow.success) {
-        log.info "-${c_purple}[nf-core/dualrnaseq]${c_green} Pipeline completed successfully${c_reset}-"
-    } else {
-        checkHostname()
-        log.info "-${c_purple}[nf-core/dualrnaseq]${c_red} Pipeline completed with errors${c_reset}-"
-    }
-
-}
-
-
-def nfcoreHeader() {
-    // Log colors ANSI codes
-    c_black = params.monochrome_logs ? '' : "\033[0;30m";
-    c_blue = params.monochrome_logs ? '' : "\033[0;34m";
-    c_cyan = params.monochrome_logs ? '' : "\033[0;36m";
-    c_dim = params.monochrome_logs ? '' : "\033[2m";
-    c_green = params.monochrome_logs ? '' : "\033[0;32m";
-    c_purple = params.monochrome_logs ? '' : "\033[0;35m";
-    c_reset = params.monochrome_logs ? '' : "\033[0m";
-    c_white = params.monochrome_logs ? '' : "\033[0;37m";
-    c_yellow = params.monochrome_logs ? '' : "\033[0;33m";
-
-    return """    -${c_dim}--------------------------------------------------${c_reset}-
-                                            ${c_green},--.${c_black}/${c_green},-.${c_reset}
-    ${c_blue}        ___     __   __   __   ___     ${c_green}/,-._.--~\'${c_reset}
-    ${c_blue}  |\\ | |__  __ /  ` /  \\ |__) |__         ${c_yellow}}  {${c_reset}
-    ${c_blue}  | \\| |       \\__, \\__/ |  \\ |___     ${c_green}\\`-._,-`-,${c_reset}
-                                            ${c_green}`._,._,\'${c_reset}
-    ${c_purple}  nf-core/dualrnaseq v${workflow.manifest.version}${c_reset}
-    -${c_dim}--------------------------------------------------${c_reset}-
-    """.stripIndent()
-}
-
-def checkHostname() {
-    def c_reset = params.monochrome_logs ? '' : "\033[0m"
-    def c_white = params.monochrome_logs ? '' : "\033[0;37m"
-    def c_red = params.monochrome_logs ? '' : "\033[1;91m"
-    def c_yellow_bold = params.monochrome_logs ? '' : "\033[1;93m"
-    if (params.hostnames) {
-        def hostname = "hostname".execute().text.trim()
-        params.hostnames.each { prof, hnames ->
-            hnames.each { hname ->
-                if (hostname.contains(hname) && !workflow.profile.contains(prof)) {
-                    log.error "====================================================\n" +
-                            "  ${c_red}WARNING!${c_reset} You are running with `-profile $workflow.profile`\n" +
-                            "  but your machine hostname is ${c_white}'$hostname'${c_reset}\n" +
-                            "  ${c_yellow_bold}It's highly recommended that you use `-profile $prof${c_reset}`\n" +
-                            "============================================================"
-                }
-            }
-        }
-    }
 }

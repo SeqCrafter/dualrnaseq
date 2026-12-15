@@ -18,6 +18,8 @@
 #
 #-------------------------
 
+set -euo pipefail
+
 alignment=$1
 extract_crossmapped_reads_script_path=$2
 host_reference=$3
@@ -25,12 +27,11 @@ pathogen_reference=$4
 out_name=$5
 
 # extract multi-mapped reads from bam file and run extract_crossmapped_reads.py to extract reads that mapped onto both host and pathogen genomes simultaneously
-samtools view -F 4 -h $alignment | fgrep -vw NH:i:1 | python $extract_crossmapped_reads_script_path/extract_crossmapped_reads.py -h_ref $host_reference -p_ref $pathogen_reference -o $out_name
+samtools view -F 4 -h "$alignment" | awk -F '\t' '/^@/ {print; next} {for(i=12;i<=NF;i++) if($i ~ /^NH:i:/ && substr($i,6)+0>1) {print; break}}' | python3 "$extract_crossmapped_reads_script_path/extract_crossmapped_reads.py" -h_ref "$host_reference" -p_ref "$pathogen_reference" -o "$out_name"
 
 
 cross_mapped_reads=$out_name
 out_bam_name=$6
 
 # remove cross-mapped reads from bam file and create a new one
-samtools view -h $alignment | fgrep -wvf $cross_mapped_reads | samtools view -bS -o $out_bam_name -
-
+samtools view -b -N "$cross_mapped_reads" -U "$out_bam_name" -o /dev/null "$alignment"

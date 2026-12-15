@@ -20,7 +20,11 @@ def collect_quantification_data_HTseq(input_files, profile, gene_attribute):
     quant_merged_table = pd.DataFrame()
     for input_file in input_files: #iterate over sample results
         # read quantification data
-        quant_table = pd.read_csv(input_file,sep='\t',header=0)
+        with open(input_file) as handle:
+            sample_name = handle.readline().strip().split('\t')[-1]
+        quant_table = pd.read_csv(input_file, sep='\t', header=None, skiprows=1,
+                                  names=[gene_attribute, sample_name], index_col=0,
+                                  dtype={gene_attribute: str, sample_name: float})
         if input_file == input_files[0]:        # initiate first column of quant_merged_table data frame
             quant_merged_table = quant_table
         else:                                   # extend quant_merged_table data frame with results of new sample
@@ -30,10 +34,11 @@ def collect_quantification_data_HTseq(input_files, profile, gene_attribute):
     quant_merged_table = quant_merged_table.sort_index(axis=1)
 
     # extract last 5 rows of HTSeq quantification table that contain statistics and save results
-    alignment_stats = quant_merged_table['__no_feature':'__alignment_not_unique']
+    stats_names = ['__no_feature', '__ambiguous', '__too_low_aQual', '__not_aligned', '__alignment_not_unique']
+    alignment_stats = quant_merged_table.loc[quant_merged_table.index.intersection(stats_names)]
     alignment_stats.to_csv("quantification_stats_" + profile + ".tsv", sep='\t')
     # remove statistics from quantification results and save quant_merged_table
-    quant_merged_table = quant_merged_table.drop(['__no_feature','__ambiguous','__too_low_aQual','__not_aligned','__alignment_not_unique'])
+    quant_merged_table = quant_merged_table.drop(index=stats_names, errors='ignore')
     quant_merged_table.to_csv("quantification_results_" + profile + ".tsv",sep='\t')
 
 
@@ -86,4 +91,3 @@ if __name__ == "__main__":
         collect_quantification_data_HTseq(args.input_files, args.quantifier, args.gene_attribute)
     if args.quantifier == 'salmon':
         collect_quantification_data_salmon(args.input_files, args.gene_attribute, args.organism)
-

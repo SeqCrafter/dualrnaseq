@@ -2,16 +2,30 @@
 
 [![GitHub Actions CI Status](https://github.com/nf-core/dualrnaseq/workflows/nf-core%20CI/badge.svg)](https://github.com/nf-core/dualrnaseq/actions)
 [![GitHub Actions Linting Status](https://github.com/nf-core/dualrnaseq/workflows/nf-core%20linting/badge.svg)](https://github.com/nf-core/dualrnaseq/actions)
-[![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A520.10.0-brightgreen.svg)](https://www.nextflow.io/)
+[![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A525.10.0-brightgreen.svg)](https://www.nextflow.io/)
 [![DOI](https://zenodo.org/badge/309982089.svg)](https://zenodo.org/badge/latestdoi/309982089)
 
 [![install with bioconda](https://img.shields.io/badge/install%20with-bioconda-brightgreen.svg)](https://bioconda.github.io/)
-[![Docker](https://img.shields.io/docker/automated/nfcore/dualrnaseq.svg)](https://hub.docker.com/r/nfcore/dualrnaseq)
 [![Get help on Slack](http://img.shields.io/badge/slack-nf--core%20%23dualrnaseq-4A154B?logo=slack)](https://nfcore.slack.com/channels/dualrnaseq)
 
 ## Dual RNA-seq pipeline
 
-**nf-core/dualrnaseq** is a bioinformatics pipeline built using [Nextflow](https://www.nextflow.io), a workflow tool to run tasks across multiple compute infrastructures in a very portable manner. It comes with docker containers making installation trivial and results highly reproducible.
+**nf-core/dualrnaseq** is a bioinformatics pipeline built using [Nextflow](https://www.nextflow.io), a workflow tool to run tasks across multiple compute infrastructures in a portable manner. Version 2.0.0 migrates the legacy DSL1 workflow to DSL2 and updates its software environment.
+
+### Runtime and installation
+
+Nextflow **25.10.0 or newer** and Java **17 or newer** are required. CI targets the minimum release and **26.10.8**, the latest stable release verified on 2026-12-14, using the strict syntax parser (`NXF_SYNTAX_PARSER=v2`).
+
+The `nfcore/dualrnaseq:2.0.0` image is **not assumed to be published**. From this checkout, build the checked-in Dockerfile before using the Docker profile:
+
+```bash
+docker build -t nfcore/dualrnaseq:2.0.0 .
+nextflow run . -profile test,docker -with-docker nfcore/dualrnaseq:2.0.0
+```
+
+Conda is available via `-profile conda` and the checked-in `environment.yml`. See [usage](docs/usage.md) for reference inputs and analysis options.
+
+No local pipeline tests, container builds, or Conda solves were run for this migration. CI coverage is configured, not evidence of a successful run. Runtime compatibility, dependency resolution, and full current nf-core template/lint compliance remain unverified.
 
 ### Introduction
 

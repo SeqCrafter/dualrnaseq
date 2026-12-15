@@ -13,6 +13,24 @@ Description: Used to extract annotations from gff file for each gene/transcript 
 import argparse
 import pandas as pd
 import os
+from urllib.parse import unquote
+
+
+def parse_attributes(text):
+    attributes = {}
+    for field in text.split(';'):
+        field = field.strip()
+        if not field:
+            continue
+        if '=' in field:
+            key, value = field.split('=', 1)
+        else:
+            parts = field.split(None, 1)
+            if len(parts) != 2:
+                continue
+            key, value = parts
+        attributes[key.strip()] = unquote(value.strip().strip('"'))
+    return attributes
 
 
 # function to extract annotations from host gff file
@@ -20,14 +38,18 @@ def extract_gene_types_host(gff,gene_feature,gene_attribute):
     gene_type_host = []  # initialize list of dictionaries with genes/transcripts and their annotations
     for line in open(gff): #looping through GFF file
         d = line.rstrip()  #remove '\n'
-        if ((d[0] != '#') and (d != '')): # skip both commented and empty lines
+        if d and not d.startswith('#'): # skip both commented and empty lines
             d = d.split('\t') # separating tabbed words into a list
+            if len(d) != 9:
+                continue
             if d[2] in gene_feature: # check if gene feature (3rd column of gff file) is present in list of features used in quantification
-                      d1 = d[8].split(';') # split column 8 by ;
+                      attributes = parse_attributes(d[8])
                       # extract ID of gene attribute
-                      ID_pos_host = [pos.split('=') for pos in d1 if pos.startswith(gene_attribute)][0][1]
+                      ID_pos_host = attributes.get(gene_attribute)
+                      if not ID_pos_host:
+                          continue
                       # extract gene type 
-                      gt_host = [pos.split('=') for pos in d1 if pos.startswith('gene_type')][0][1]
+                      gt_host = attributes.get('gene_type', attributes.get('gene_biotype', attributes.get('biotype', d[2])))
                       if d[0] == 'chrM':    # if gene is located on Mitochondrial chromosome, set gene type as mitoRNA
                           g_type = 'mitoRNA'
                       elif gt_host.startswith('Pseudo_'): # if gene type contains Pseudo_ prefix, set gene type as pseudogene 
@@ -37,16 +59,16 @@ def extract_gene_types_host(gff,gene_feature,gene_attribute):
                       else:
                           g_type = gt_host # set original gene type
                       # extract gene_id
-                      ID_gene_pos_host = [pos.split(' ') for pos in d1 if pos.startswith('gene_id')][0][0].split("=")[1]
+                      ID_gene_pos_host = attributes.get('gene_id', attributes.get('Parent', ID_pos_host))
                       # extract gene_name
-                      gene_name_host = [pos.split(' ') for pos in d1 if pos.startswith('gene_name')][0][0].split("=")[1]
+                      gene_name_host = attributes.get('gene_name', attributes.get('Name', ID_gene_pos_host))
                       # if quantification is performed at gene-level, store results for genes (in case of HTSeq, attribute is set to 'gene_id')
                       if gene_attribute.startswith('gene'): 
                           gene_type_host.append({'gene_id':ID_gene_pos_host,'gene_name':gene_name_host, 'gene_type':g_type})   
                       # store rusults for transcripts - in case of Salmon, attribute is set to 'parent'
                       else:  
                           # extract transcript_name
-                          transcript_name_host = [pos.split('=') for pos in d1 if pos.startswith('transcript_name')][0][1]
+                          transcript_name_host = attributes.get('transcript_name', attributes.get('Name', ID_pos_host))
                           gene_type_host.append({'transcript_id' :ID_pos_host, 'transcript_name':transcript_name_host, 'gene_id':ID_gene_pos_host,'gene_name':gene_name_host, 'gene_type':g_type})                    
     return gene_type_host
 
@@ -60,27 +82,19 @@ def extract_gene_types_pathogen(gff,gene_feature,gene_attribute):
         d = line.rstrip()  #remove '\n'
         if (not d.startswith('#') and (d != '')): #ignoring comments and blank lines
               d = d.split('\t') #separating tabbed words into a list
+              if len(d) != 9:
+                  continue
               if d[2] in gene_feature: #if values from 3rd col of GFF are in gene_feature
-                d1 = d[8].split(';') #split column 8 by ;
+                attributes = parse_attributes(d[8])
                 
                 #Error handler to ignore rows that don't contain the same format as other rows
 				#This is a common issue in bacterial GTFs/GFFs which are often composed with non-uniform rows
-                try:
-                    #further split contents from col 8 by '=', taking first occurance and 2nd value. 
-					#ie, ID=1234 becomes 'ID', '1234', and '1234' is stored
-                    ID_pos_pathogen = [pos.split('=') for pos in d1 if pos.startswith(gene_attribute)][0][1]
-                except Exception:
+                ID_pos_pathogen = attributes.get(gene_attribute)
+                if not ID_pos_pathogen:
                     continue
                     
                 #Search for field 'Name/name' and store contents
-                if ('name' or 'Name' in d1):
-                    feature_name = [pos.split('=') for pos in d1 if pos.startswith(tuple(['name','Name']))]
-                    if feature_name:
-                        feature_name_pathogen = feature_name[0][1]
-                    else:
-                        feature_name_pathogen = ''
-                else:
-                    feature_name_pathogen = ''
+                feature_name_pathogen = attributes.get('Name', attributes.get('name', ''))
                 #Capture biotypes
                 if d[2] == 'sRNA':
                     g_type = 'sRNA'
@@ -90,11 +104,8 @@ def extract_gene_types_pathogen(gff,gene_feature,gene_attribute):
                     g_type = 'tRNA'
                 elif d[2] == 'rRNA':
                     g_type = 'rRNA'
-                elif ([True for st in d1 if 'gene_biotype' in st]):
-                    r_pos_host = [pos.split('=') for pos in d1 if pos.startswith('gene_biotype')]
-                    g_type = r_pos_host[0][1]
                 else:
-                    g_type = d[2]
+                    g_type = attributes.get('gene_biotype', attributes.get('gene_type', d[2]))
                 gene_type_pathogen.append({gene_attribute: ID_pos_pathogen, 'name':feature_name_pathogen,'gene_type':g_type})   
     return gene_type_pathogen
     
@@ -133,4 +144,3 @@ elif args.organism == 'host':
     # create data frame of quantified genes/transcripts with annotations and save it
     gene_annotations_host_df = pd.DataFrame.from_dict(gene_types_unique)
     gene_annotations_host_df.to_csv(args.output + '_annotations_' + args.quantifier + ".tsv",index=False, sep = '\t')
-

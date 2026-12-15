@@ -19,11 +19,11 @@ library(tximport)
 
 args = commandArgs(trailingOnly=TRUE)
 salmon_path = args[1]
-annotations <- read.table(args[2], header = TRUE)
+annotations <- read.delim(args[2], stringsAsFactors = FALSE, colClasses = "character", check.names = FALSE)
 
 
 # extract 'transcript_id' and 'gene_id' column from annotation table
-tx2gene <-annotations[,c('transcript_id','gene_id')]
+tx2gene <- unique(annotations[,c('transcript_id','gene_id'), drop = FALSE])
 
 # list of quantification files
 files = list.files(salmon_path, pattern = "host_quant.sf", recursive = T, full.names = T)

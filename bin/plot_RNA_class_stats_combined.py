@@ -12,8 +12,9 @@ Description: Used to plot RNA class mapping statistics for all samples
 
 import argparse
 import pandas as pd
-import matplotlib.pyplot as plt
 import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -35,7 +36,7 @@ def plot_mapping_stats(df_comb,no_samples, color_map_collection, profile):
     df_comb = df_comb.sort_values(by= [(df_comb.columns[0])], ascending=False)
     df_comb = df_comb.T
     # reverse the sample order
-    df_comb = df_comb.loc[reversed(df_comb.index)]
+    df_comb = df_comb.iloc[::-1]
     # define no. of RNA classes
     n_col = len(df_comb.columns)
     # define no. of columns of plot legend depending on no. of RNA classes
@@ -56,7 +57,7 @@ def plot_mapping_stats(df_comb,no_samples, color_map_collection, profile):
     plt.xlabel('[ % ]', fontsize=40)
     plt.xticks(np.arange(0, 105, step=5),rotation = 0)
     fig.legend(loc = 'lower center',ncol=ncol_leg,bbox_to_anchor=(0.5,1.5),bbox_transform=plt.gcf().transFigure,frameon=False, prop={'size': 50})
-    fig.set_yticklabels(df_comb.index)
+    fig.set_yticks(np.arange(len(df_comb)), labels=df_comb.index)
     plt.savefig('RNA_class_stats_combined_' + str(profile) + '.pdf', dpi = 300, orientation = 'landscape',transparent=False,bbox_inches='tight')
 
 
@@ -70,10 +71,10 @@ args = parser.parse_args()
 
 
 # load colormaps
-my_cmap = matplotlib.cm.get_cmap('tab20c')
-my_cmap2 = matplotlib.cm.get_cmap('Set2')
-my_cmap3 = matplotlib.cm.get_cmap('tab20b')
-my_cmap4 = matplotlib.cm.get_cmap('tab20')
+my_cmap = matplotlib.colormaps['tab20c']
+my_cmap2 = matplotlib.colormaps['Set2']
+my_cmap3 = matplotlib.colormaps['tab20b']
+my_cmap4 = matplotlib.colormaps['tab20']
 
 # define list of colors
 colors = [my_cmap.colors[0],my_cmap.colors[3],my_cmap.colors[1],my_cmap2.colors[7],my_cmap.colors[2],my_cmap2.colors[6],
@@ -104,7 +105,4 @@ no_samples = df_stats.shape[0]
 
 # plot results
 plot_mapping_stats(df_comb,no_samples,colour_map, args.organism)
-
-
-
 
