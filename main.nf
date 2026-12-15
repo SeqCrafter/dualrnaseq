@@ -1082,7 +1082,7 @@ process combine_pathogen_host_gff_files_salmon {
 }
 
 process fastqc {
-    tag "$name"
+    tag { "$name" }
     label 'process_medium'
 
     publishDir "${params.outdir}/fastqc", mode: params.publish_dir_mode
@@ -1104,7 +1104,7 @@ process fastqc {
 }
 
 process trimming {
-    tag "$name"
+    tag { "$name" }
     publishDir "${params.outdir}/trimming_cutadapt", mode: params.publish_dir_mode
 
 
@@ -1132,7 +1132,7 @@ process trimming {
 }
 
 process bbduk {
-    tag "$name"
+    tag { "$name" }
     publishDir "${params.outdir}/trimming_bbduk", mode: params.publish_dir_mode
 
 
@@ -1161,7 +1161,7 @@ process bbduk {
 }
 
 process fastqc_after_trimming {
-    tag "$name"
+    tag { "$name" }
     publishDir "${params.outdir}/fastqc_after_trimming", mode: params.publish_dir_mode
       //saveAs: {filename -> filename.indexOf(".zip") > 0 ? "zips/$filename" : "$filename"}
 
@@ -1273,7 +1273,7 @@ process salmon_index {
 
 process salmon_quantification {
 
-    tag "${sample}"
+    tag { "${sample}" }
 
             label 'process_high'
 
@@ -1317,9 +1317,9 @@ process salmon_quantification {
 }
 
 process split_table_salmon_each {
-            publishDir "${params.outdir}/salmon/${sample_name}", mode: params.publish_dir_mode
+            publishDir path: { "${params.outdir}/salmon/${sample_name}" }, mode: params.publish_dir_mode
 
-            tag "split_quantification ${sample_name}"
+            tag { "split_quantification ${sample_name}" }
 
             label 'process_high'
 
@@ -1339,9 +1339,9 @@ process split_table_salmon_each {
         }
 
 process extract_ambig_uniq_transcripts_genes {
-    publishDir "${params.outdir}/salmon/${sample_name}/aux_info", mode: params.publish_dir_mode
+    publishDir path: { "${params.outdir}/salmon/${sample_name}/aux_info" }, mode: params.publish_dir_mode
 
-    tag "extract_ambig_uniq_transcripts_genes ${sample_name}"
+    tag { "extract_ambig_uniq_transcripts_genes ${sample_name}" }
 
     label 'process_high'
 
@@ -1494,7 +1494,7 @@ process combine_annotations_quant_host_salmon {
 }
 
 process tximport_host {
-    publishDir "${params.outdir}/salmon/${sample_name}", mode: params.publish_dir_mode
+    publishDir path: { "${params.outdir}/salmon/${sample_name}" }, mode: params.publish_dir_mode
 
     tag "tximport_host"
 
@@ -1851,7 +1851,7 @@ process STARindex_salmon_alignment {
 }
 
 process ALIGNMENTstar_for_salmon {
-    tag "$sample_name"
+    tag { "$sample_name" }
     publishDir "${params.outdir}/STAR_for_salmon", mode: params.publish_dir_mode
 
 
@@ -1917,7 +1917,7 @@ process ALIGNMENTstar_for_salmon {
 
 process salmon_quantification_alignment_based_mode {
 
-    tag "${sample}"
+    tag { "${sample}" }
 
     label 'process_high'
 
@@ -1945,7 +1945,7 @@ process salmon_quantification_alignment_based_mode {
 }
 
 process split_table_salmon_each_salmon_alignment_mode {
-    publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}", mode: params.publish_dir_mode
+    publishDir path: { "${params.outdir}/salmon_alignment_mode/${sample_name}" }, mode: params.publish_dir_mode
 
     tag "split_quant_tbl_for_sal_modes"
 
@@ -1967,9 +1967,9 @@ process split_table_salmon_each_salmon_alignment_mode {
 }
 
 process extract_ambig_uniq_transcripts_genes_alignment_based {
-            publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}/aux_info", mode: params.publish_dir_mode
+            publishDir path: { "${params.outdir}/salmon_alignment_mode/${sample_name}/aux_info" }, mode: params.publish_dir_mode
 
-            tag "extract_ambig_uniq_transcripts_genes_AB ${sample_name}"
+            tag { "extract_ambig_uniq_transcripts_genes_AB ${sample_name}" }
 
             label 'process_high'
 
@@ -2030,7 +2030,7 @@ process pathogen_comb_ambig_uniq_alignment_based {
 }
 
 process tximport_host_salmon_alignment {
-    publishDir "${params.outdir}/salmon_alignment_mode/${sample_name}", mode: params.publish_dir_mode
+    publishDir path: { "${params.outdir}/salmon_alignment_mode/${sample_name}" }, mode: params.publish_dir_mode
 
     tag "tximport_host"
 
@@ -2519,7 +2519,7 @@ process STARindex {
 }
 
 process ALIGNMENTstar {
-    tag "${sample_name}"
+    tag { "${sample_name}" }
       publishDir "${params.outdir}/STAR", mode: params.publish_dir_mode
 
 
@@ -2587,7 +2587,7 @@ process ALIGNMENTstar {
 }
 
 process remove_crossmapped_reads {
-    tag "$sample_name"
+    tag { "$sample_name" }
     publishDir "${params.outdir}/STAR/multimapped_reads", mode: params.publish_dir_mode
 
 
@@ -2658,7 +2658,7 @@ process collect_processed_reads_STAR {
 }
 
 process unique_mapping_stats_STAR {
-    tag "$sample_name"
+    tag { "$sample_name" }
     publishDir "${params.outdir}/mapping_statistics/STAR/uniquely_mapped", mode: params.publish_dir_mode
 
 
@@ -2724,7 +2724,7 @@ process count_crossmapped_reads {
 }
 
 process multi_mapping_stats {
-    tag "$sample_name"
+    tag { "$sample_name" }
     publishDir "${params.outdir}/mapping_statistics/STAR/multi_mapped", mode: params.publish_dir_mode
 
 
@@ -2817,7 +2817,7 @@ process plot_star_mapping_stats {
 process HTseq_unique_mapping {
     publishDir "${params.outdir}/HTSeq", mode: params.publish_dir_mode
 
-    tag "$sample_name"
+    tag { "$sample_name" }
 
             label 'process_high'
 
