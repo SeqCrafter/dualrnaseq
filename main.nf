@@ -330,7 +330,7 @@ process check_replicates {
     val(sample_name)
 
     output:
-    stdout, emit: out1
+    stdout emit: out1
 
 
 
@@ -1698,7 +1698,7 @@ process RNA_class_statistics_salmon_pathogen {
     path "pathogen_RNA_classes_percentage_*.tsv", emit: out1
 
     path "pathogen_RNA_classes_sum_counts_*.tsv", emit: out2
-    stdout, emit: out3
+    stdout emit: out3
 
 
     script:
@@ -1724,7 +1724,7 @@ process RNA_class_statistics_salmon_host {
 
     path "host_RNA_classes_sum_counts_*.tsv", emit: out2
     path "host_gene_types_groups_*", emit: out3
-    stdout, emit: out4
+    stdout emit: out4
 
 
     script:
@@ -2365,7 +2365,7 @@ process RNA_class_statistics_salmon_pathogen_alignment_based {
     path "pathogen_RNA_classes_percentage_*.tsv", emit: out1
 
     path "pathogen_RNA_classes_sum_counts_*.tsv", emit: out2
-    stdout, emit: out3
+    stdout emit: out3
 
 
     script:
@@ -2391,7 +2391,7 @@ process RNA_class_statistics_salmon_host_alignment_based {
 
     path "host_RNA_classes_sum_counts_*.tsv", emit: out2
     path "host_gene_types_groups_*", emit: out3
-    stdout, emit: out4
+    stdout emit: out4
 
 
     script:
@@ -3074,7 +3074,7 @@ process RNA_class_statistics_htseq_uniquely_mapped_pathogen {
     path "pathogen_RNA_classes_percentage_*.tsv", emit: out1
 
     path "pathogen_RNA_classes_sum_counts_*.tsv", emit: out2
-    stdout, emit: out3
+    stdout emit: out3
 
 
     script:
@@ -3100,7 +3100,7 @@ process RNA_class_statistics_htseq_uniquely_mapped_host {
 
     path "host_RNA_classes_sum_counts_*.tsv", emit: out2
     path "host_gene_types_groups_*", emit: out3
-    stdout, emit: out4
+    stdout emit: out4
 
 
     script:
