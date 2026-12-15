@@ -41,7 +41,26 @@ nextflow run . -profile test,docker -with-docker nfcore/dualrnaseq:2.0.0
 
 > Please check [nf-core/configs](https://github.com/nf-core/configs#documentation) to see if a custom config file to run nf-core pipelines already exists for your Institute. If so, you can simply use `-profile <institute>` in your command. This will enable either `docker` or `singularity` and set the appropriate execution settings for your local compute environment.
 
-Alternatively, install Conda and use `nextflow run . -profile test,conda`; Nextflow resolves the checked-in `environment.yml`. No local pipeline tests, container builds, or Conda solves were performed for this migration. Solver success and runtime behavior remain unverified. Singularity, Apptainer, and Podman users must supply an available image explicitly; a local Docker tag does not establish registry availability.
+Alternatively, install Conda and use `nextflow run . -profile test,conda`; Nextflow resolves the checked-in `environment.yml`. No local pipeline tests, container builds, or Conda solves were performed for this migration. Solver success and runtime behavior remain unverified. Singularity and Apptainer require a built SIF as described below; Podman requires an image in its own store or an available registry. A local Docker tag does not establish registry availability.
+
+For Singularity without Docker, build a Linux-64 SIF directly from the checked-in definition. Run the build from the pipeline root so `%files` can locate `environment.yml`:
+
+```bash
+cd dualrnaseq
+singularity build --fakeroot dualrnaseq-2.0.0.sif Singularity.def
+cd ..
+nextflow run dualrnaseq/ -profile test,singularity
+```
+
+The `singularity` and `apptainer` profiles use `dualrnaseq-2.0.0.sif` in the pipeline directory, not an unpublished Docker Hub tag. Apptainer users can replace `singularity` with `apptainer` in the build command. Building requires network access and configured unprivileged/fakeroot support; otherwise ask the administrator to build it with root privileges. This builds the analysis dependencies; it does not execute the pipeline. No SIF build has been verified locally.
+
+To use an image built elsewhere, override the default with an absolute path:
+
+```bash
+nextflow run dualrnaseq/ -profile test,singularity -with-singularity /absolute/path/dualrnaseq-2.0.0.sif
+```
+
+`MANIFEST_UNKNOWN` / HTTP 404 means the registry tag does not exist; increasing `singularity.pullTimeout` cannot fix it. Do not substitute the old 1.0.0 image, which contains the obsolete dependencies. Repeated runs overwrite execution report, timeline, trace, and DAG files in `pipeline_info`; use separate output directories to retain reports from different runs.
 
 Dependencies are pinned to stable versions available on 2026-12-14, with compatibility constraints for the shared Linux-64 environment. STAR 2.7.11b requires HTSlib 1.24, so Samtools 1.24 and BBMap 40.05 are retained instead of incompatible Samtools 1.25 / BBMap 40.07. Bioconductor packages require R 4.5; the pinned R 4.5.3 build avoids a libdeflate conflict with PySAM. These are deliberate exceptions to globally newest packages, not a verified Conda lockfile.
 
@@ -122,10 +141,10 @@ The pipeline includes Docker, Singularity, Apptainer, Podman, Conda and test pro
    * Uses the locally built `nfcore/dualrnaseq:2.0.0` image; build it as described above first.
 * `singularity`
   * A generic configuration profile to be used with [Singularity](https://sylabs.io/docs/)
-   * Requires an available image, for example a local SIF supplied using `-with-singularity /path/to/dualrnaseq.sif`; the 2.0.0 registry tag is not assumed available.
+   * Uses `dualrnaseq-2.0.0.sif` in the pipeline directory, built with `Singularity.def`; override with `-with-singularity /path/to/dualrnaseq.sif` if needed.
 * `apptainer`
    * A generic profile for [Apptainer](https://apptainer.org/).
-   * Supply an available local SIF using `-with-apptainer /path/to/dualrnaseq.sif` until a suitable image is published.
+   * Uses the same locally built SIF; override with `-with-apptainer /path/to/dualrnaseq.sif` if needed.
 * `podman`
   * A generic configuration profile to be used with [Podman](https://podman.io/)
    * Requires the image in Podman's own image store or an available registry; Docker's local store is not shared automatically.

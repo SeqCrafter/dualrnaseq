@@ -6,3 +6,5 @@ tests/
 testing/
 testing*
 *.pyc
+*.sif
+*.img
