@@ -115,7 +115,7 @@ Users may benefit from using the nf-core [launch a pipeline from the web tool](h
         * [`--star_index_params`](#--star_index_params---param_a-4---param_b-5--param_x)
         * [`--star_alignment_params`](#--star_alignment_params---param_a-4---param_b-5--param_x)
    * [STAR for Salmon alignment-based mode](#STAR-for-Salmon-alignment-based-mode)
-        * [`--quantTranscriptomeBan`](#--quantTranscriptomeBan-Singleend)
+        * [`--quantTranscriptomeSAMoutput`](#--quantTranscriptomeSAMoutput-BanSingleEnd)
         * [`--star_salmon_alignment_params`](#--star_salmon_alignment_params---param_a-4---param_b-5--param_x)
         * [`--star_salmon_index_params`](#--star_salmon_index_params---param_a-4---param_b-5--param_x)
 7. [HTSeq](#7-htseq)
@@ -614,9 +614,9 @@ Define a set of additional star alignment parameters.
 
 ### STAR for Salmon alignment-based mode
 
-#### `--quantTranscriptomeBan "Singleend"`
+#### `--quantTranscriptomeSAMoutput "BanSingleEnd"`
 
-The nf-core/dualrnaseq pipeline runs STAR to generate transcriptomic alignments. By default, it allows for insertions, deletions and soft-clips (`Singleend` option). To prohibit this behaviour, please specify `IndelSoftclipSingleend`. See the [`STAR documentation.`](https://physiology.med.cornell.edu/faculty/skrabanek/lab/angsd/lecture_notes/STARmanual.pdf) for more information.
+The nf-core/dualrnaseq pipeline runs STAR to generate transcriptomic alignments. By default, it allows for insertions, deletions and soft-clips (`BanSingleEnd` option). To prohibit this behaviour, please specify `BanSingleEnd_BanIndels_ExtendSoftclip`. See the [`STAR documentation.`](https://physiology.med.cornell.edu/faculty/skrabanek/lab/angsd/lecture_notes/STARmanual.pdf) for more information.
 
 #### `--star_salmon_alignment_params "--param_a 4 --param_b 5 -param_x"`
 

@@ -494,10 +494,10 @@
             "type": "object",
             "description": "",
             "properties": {
-                "quantTranscriptomeBan": {
+                "quantTranscriptomeSAMoutput": {
                     "type": "string",
-                    "default": "Singleend",
-                    "description": "The nf-core/dualrnaseq pipeline runs STAR to generate transcriptomic alignments. By default, it allows for insertions, deletions and soft-clips (Singleend option). To prohibit this behaviour, please specify IndelSoftclipSingleend",
+                    "default": "BanSingleEnd",
+                    "description": "The nf-core/dualrnaseq pipeline runs STAR to generate transcriptomic alignments. By default, it allows for insertions, deletions and soft-clips (BanSingleEnd option). To prohibit this behaviour, please specify BanSingleEnd_BanIndels_ExtendSoftclip",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "star_salmon_index_params": {

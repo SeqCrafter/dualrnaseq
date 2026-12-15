@@ -36,7 +36,7 @@ def create_transcriptome(fasta_records_dict, gff_files,feature, gene_attribute, 
                      d_list = d.split('\t') #Split based on tabs
                      if len(d_list) != 9:
                          continue
-                    if d_list[2] in feature: 
+                     if d_list[2] in feature:
                         reference_name = d_list[0]
                         attributes = {}
                         for field in d_list[8].split(';'):

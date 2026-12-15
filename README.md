@@ -25,7 +25,7 @@ nextflow run . -profile test,docker -with-docker nfcore/dualrnaseq:2.0.0
 
 Conda is available via `-profile conda` and the checked-in `environment.yml`. See [usage](docs/usage.md) for reference inputs and analysis options.
 
-No local pipeline tests, container builds, or Conda solves were run for this migration. CI coverage is configured, not evidence of a successful run. Runtime compatibility, dependency resolution, and full current nf-core template/lint compliance remain unverified.
+On 2026-12-15, `nextflow run dualrnaseq/ -profile test,conda` completed successfully from a clean work directory with Nextflow 26.10.8 and Java 21, and the combined STAR/HTSeq/Salmon alignment-based and Cutadapt variants also completed locally with Conda. Container builds and full current nf-core template/lint compliance remain unverified locally.
 
 ### Introduction
 

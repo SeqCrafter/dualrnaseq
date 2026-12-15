@@ -41,7 +41,7 @@ nextflow run . -profile test,docker -with-docker nfcore/dualrnaseq:2.0.0
 
 > Please check [nf-core/configs](https://github.com/nf-core/configs#documentation) to see if a custom config file to run nf-core pipelines already exists for your Institute. If so, you can simply use `-profile <institute>` in your command. This will enable either `docker` or `singularity` and set the appropriate execution settings for your local compute environment.
 
-Alternatively, install Conda and use `nextflow run . -profile test,conda`; Nextflow resolves the checked-in `environment.yml`. No local pipeline tests, container builds, or Conda solves were performed for this migration. Solver success and runtime behavior remain unverified. Singularity and Apptainer require a built SIF as described below; Podman requires an image in its own store or an available registry. A local Docker tag does not establish registry availability.
+Alternatively, install Conda and use `nextflow run . -profile test,conda`; Nextflow resolves the checked-in `environment.yml`. On 2026-12-15, `nextflow run dualrnaseq/ -profile test,conda` completed successfully from a clean work directory with Nextflow 26.10.8 and Java 21 (55 tasks), and the combined STAR/HTSeq/Salmon alignment-based and Cutadapt variants also completed locally with Conda. Container builds have not been verified locally. Singularity and Apptainer require a built SIF as described below; Podman requires an image in its own store or an available registry. A local Docker tag does not establish registry availability.
 
 For Singularity without Docker, build a Linux-64 SIF directly from the checked-in definition. Run the build from the pipeline root so `%files` can locate `environment.yml` and `condarc.yml`:
 

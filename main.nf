@@ -218,11 +218,11 @@ def helpMessage(params, workflow, log, projectDir) {
       --star_alignment_params             [str]    Set of additional parameters for alignment with STAR
 
     STAR - additional options available only for Salmon - alignment-based mode:
-      --quantTranscriptomeBan             [str]    The nf-core/dualrnaseq pipeline runs STAR to generate a
+      --quantTranscriptomeSAMoutput             [str]    The nf-core/dualrnaseq pipeline runs STAR to generate a
                                                    transcriptomic alignments. By default, it allows for insertions,
-                                                   deletions and soft-clips (Singleend option). To prohibit this
-                                                   behaviour, specify IndelSoftclipSingleend
-                                                   (Default: Singleend)
+                                                   deletions and soft-clips (BanSingleEnd option). To prohibit this
+                                                   behaviour, specify BanSingleEnd_BanIndels_ExtendSoftclip
+                                                   (Default: BanSingleEnd)
       --star_salmon_index_params          [str]    Set of additional parameters for creating an index with STAR in salmon alignment-based mode
       --star_salmon_alignment_params      [str]    Set of additional parameters for alignment with STAR in salmon alignment-based mode
 
@@ -1101,7 +1101,7 @@ process fastqc {
     def fastqc_params
     fastqc_params = params.fastqc_params
     """
-    fastqc --quiet --threads $task.cpus --noextract $reads $fastqc_params
+    fastqc --quiet --threads $task.cpus $reads $fastqc_params
     """
 }
 
@@ -1182,7 +1182,7 @@ process fastqc_after_trimming {
     sample_name = name.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
     fastqc_params = params.fastqc_params
     """
-    fastqc --threads ${task.cpus} --quiet --noextract $reads $fastqc_params
+    fastqc --threads ${task.cpus} --quiet $reads $fastqc_params
     """
 }
 
@@ -1873,7 +1873,7 @@ process ALIGNMENTstar_for_salmon {
     script:
     def outSAMunmapped
     def outSAMattributes
-    def quantTranscriptomeBan
+    def quantTranscriptomeSAMoutput
     def outFilterMultimapNmax
     def outFilterType
     def alignSJoverhangMin
@@ -1889,7 +1889,7 @@ process ALIGNMENTstar_for_salmon {
     def star_salmon_alignment_params
     outSAMunmapped = params.outSAMunmapped
     outSAMattributes = params.outSAMattributes
-    quantTranscriptomeBan = params.quantTranscriptomeBan
+    quantTranscriptomeSAMoutput = params.quantTranscriptomeSAMoutput
     outFilterMultimapNmax = params.outFilterMultimapNmax
     outFilterType = params.outFilterType
     alignSJoverhangMin = params.alignSJoverhangMin
@@ -1907,12 +1907,12 @@ process ALIGNMENTstar_for_salmon {
     if (WorkflowSupport.enabled(params.single_end)){
         """
         mkdir $sample_name
-        STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn $reads --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeBan $quantTranscriptomeBan --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
+        STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn $reads --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeSAMoutput $quantTranscriptomeSAMoutput --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
         """
     } else {
         """
         mkdir $sample_name
-        STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn ${reads[0]} ${reads[1]} --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeBan $quantTranscriptomeBan --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
+        STAR --runThreadN ${task.cpus} --genomeDir . --sjdbGTFfile $gff $readFilesCommand --readFilesIn ${reads[0]} ${reads[1]} --outSAMtype BAM Unsorted --outSAMunmapped $outSAMunmapped --outSAMattributes $outSAMattributes --outFileNamePrefix $sample_name/$sample_name --sjdbGTFfeatureExon quant --sjdbGTFtagExonParentTranscript parent --quantMode TranscriptomeSAM --quantTranscriptomeSAMoutput $quantTranscriptomeSAMoutput --outFilterMultimapNmax $outFilterMultimapNmax --outFilterType $outFilterType --limitBAMsortRAM $limitBAMsortRAM --alignSJoverhangMin $alignSJoverhangMin --alignSJDBoverhangMin $alignSJDBoverhangMin --outFilterMismatchNmax $outFilterMismatchNmax --outFilterMismatchNoverReadLmax $outFilterMismatchNoverReadLmax --alignIntronMin $alignIntronMin --alignIntronMax $alignIntronMax --alignMatesGapMax $alignMatesGapMax --winAnchorMultimapNmax $winAnchorMultimapNmax $star_salmon_alignment_params
         """
     }
 }
