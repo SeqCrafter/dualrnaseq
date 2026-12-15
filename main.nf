@@ -305,19 +305,20 @@ process get_software_versions {
     """
     echo $workflow.manifest.version > v_pipeline.txt
     echo $nextflow.version > v_nextflow.txt
-    python --version > v_python.txt
-    R --version > v_r.txt
-    cutadapt --version > v_cutadapt.txt
-    fastqc --version > v_fastqc.txt
-    multiqc --version > v_multiqc.txt
+    python --version > v_python.txt 2>&1
+    R --version > v_r.txt 2>&1
+    cutadapt --version > v_cutadapt.txt 2>&1
+    fastqc --version > v_fastqc.txt 2>&1
+    multiqc --version > v_multiqc.txt 2>&1
     if command -v STAR >/dev/null 2>&1; then
-        STAR --version > v_star.txt
+        STAR --version > v_star.txt 2>&1
     fi
-    htseq-count . . --version > v_htseq.txt
-    samtools --version > v_samtools.txt
+    htseq-count --version > v_htseq.txt 2>&1
+    samtools --version > v_samtools.txt 2>&1
     gffread --version > v_gffread.txt 2>&1
-    salmon --version > v_salmon.txt
-    scrape_software_versions.py &> software_versions_mqc.yaml
+    salmon --version > v_salmon.txt 2>&1
+    ps --version > v_procps.txt 2>&1
+    scrape_software_versions.py > software_versions_mqc.yaml
     """
 }
 
@@ -338,8 +339,9 @@ process check_replicates {
 
 
     script:
+    def sample_args = sample_name.collect { name -> "'" + name.toString().replace("'", "'\"'\"'") + "'" }.join(' ')
 """
-    python ${workflow.projectDir}/bin/check_replicates.py -s ${sample_name} 2>&1
+    python ${workflow.projectDir}/bin/check_replicates.py -s $sample_args
     """
 }
 
@@ -3731,10 +3733,23 @@ ch_output_docs = file("$workflow.projectDir/docs/output.md", checkIfExists: true
  * Create a channel for input read files
  */
 if (params.input_paths) {
+    if (!(params.input_paths instanceof List)) error 'input_paths must be a list of [sample_id, [read_paths]] rows.'
+    def expected_mates = WorkflowSupport.enabled(params.single_end) ? 1 : 2
+    def sample_ids = []
+    params.input_paths.each { row ->
+        if (!(row instanceof List) || row.size() != 2 || !(row[0] instanceof String) || !(row[1] instanceof List)) {
+            error 'Each input_paths row must contain a sample ID and a list of read paths.'
+        }
+        if (!(row[0] ==~ /[A-Za-z0-9][A-Za-z0-9_.-]*/)) error "Invalid sample ID: ${row[0]}. Use letters, numbers, underscores, dots or hyphens."
+        if (sample_ids.contains(row[0])) error "Duplicate sample ID in input_paths: ${row[0]}"
+        sample_ids.add(row[0])
+        if (row[1].size() != expected_mates || row[1].any { read -> !read }) {
+            error "Sample ${row[0]} requires exactly ${expected_mates} read path(s)."
+        }
+    }
     if (WorkflowSupport.enabled(params.single_end)) {
         ch_read_files_fastqc = Channel.fromList(params.input_paths)
             .map { row -> [ row[0], [ file(row[1][0], checkIfExists: true) ] ] }
-            .ifEmpty { exit 1, "params.input_paths was empty - no input files supplied" }
 
 trimming_reads = ch_read_files_fastqc
 raw_read_count = ch_read_files_fastqc
@@ -3742,7 +3757,6 @@ scatter_plots_set = ch_read_files_fastqc
     } else {
         ch_read_files_fastqc = Channel.fromList(params.input_paths)
             .map { row -> [ row[0], [ file(row[1][0], checkIfExists: true), file(row[1][1], checkIfExists: true) ] ] }
-            .ifEmpty { exit 1, "params.input_paths was empty - no input files supplied" }
 
 trimming_reads = ch_read_files_fastqc
 raw_read_count = ch_read_files_fastqc

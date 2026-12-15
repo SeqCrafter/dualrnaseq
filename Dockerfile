@@ -12,6 +12,9 @@ RUN micromamba --rc-file /opt/conda/dualrnaseq-condarc.yml create --yes --strict
 ENV ENV_NAME=nf-core-dualrnaseq-2.0.0
 ENV PATH=/opt/conda/envs/nf-core-dualrnaseq-2.0.0/bin:$PATH
 
+# Reject incomplete runtime images before any Nextflow tasks are submitted.
+RUN /bin/bash -eu -c 'for tool in ps bash awk sed grep gzip unzip sort cut tr wc head tail find xargs date tee python R java fastqc bbduk.sh cutadapt STAR salmon samtools gffread htseq-count multiqc; do command -v "$tool" >/dev/null; done; ps -eo pid >/dev/null'
+
 # Dump the details of the installed packages to a file for posterity
 RUN micromamba env export --name nf-core-dualrnaseq-2.0.0 > /opt/conda/nf-core-dualrnaseq-2.0.0.yml
 

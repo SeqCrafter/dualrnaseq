@@ -54,6 +54,18 @@ nextflow run dualrnaseq/ -profile test,singularity
 
 The `singularity` and `apptainer` profiles use `dualrnaseq-2.0.0.sif` in the pipeline directory, not an unpublished Docker Hub tag. Apptainer users can replace `singularity` with `apptainer` in the build command. Building requires network access and configured unprivileged/fakeroot support; otherwise ask the administrator to build it with root privileges. This builds the analysis dependencies; it does not execute the pipeline. No SIF build has been verified locally.
 
+After changes to `environment.yml` or the image definition, rebuild to a new SIF filename and override the image path so an old image cannot be reused accidentally:
+
+```bash
+cd dualrnaseq
+singularity build --fakeroot dualrnaseq-runtime-fixed.sif Singularity.def
+cd ..
+singularity exec dualrnaseq/dualrnaseq-runtime-fixed.sif ps -eo pid,comm
+nextflow run dualrnaseq/ -profile test,singularity -with-singularity "$PWD/dualrnaseq/dualrnaseq-runtime-fixed.sif"
+```
+
+The environment explicitly includes `procps-ng` for Nextflow's `ps`-based task metrics and the shell utilities used by bundled helpers. Both image recipes check these commands during the build and fail if any are missing. Installing `ps` only on the host, or disabling reports to hide the missing command, does not repair an incomplete image.
+
 Docker and Singularity builds explicitly load `condarc.yml`, which maps both `conda-forge` and `bioconda` (including `channel::package` pins) to `https://mirrors.cernet.edu.cn/anaconda/cloud`. The `/anaconda/archive/` directory provides installer downloads, not package channels. Connection/read timeouts and retries are increased without disabling TLS verification. Edit the two `custom_channels` base URLs to select another mirror, or use `https://conda.anaconda.org` to restore upstream channels. Mirrors may lag behind upstream package versions or metadata; mirror availability and package synchronization are not verified locally. This configuration does not proxy the GHCR base image or Nextflow test-data downloads. For a standalone Conda installation, load it using `CONDARC="$PWD/condarc.yml" conda env create -f environment.yml`.
 
 To use an image built elsewhere, override the default with an absolute path:

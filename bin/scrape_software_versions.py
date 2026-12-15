@@ -2,34 +2,37 @@
 from __future__ import print_function
 from collections import OrderedDict
 import re
+import csv
+from html import escape
 
 regexes = {
     "nf-core/dualrnaseq": ["v_pipeline.txt", r"(\S+)"],
     "Nextflow": ["v_nextflow.txt", r"(\S+)"],
     "FastQC": ["v_fastqc.txt", r"FastQC v(\S+)"],
     "MultiQC": ["v_multiqc.txt", r"multiqc, version (\S+)"],
+    "Python": ["v_python.txt", r"Python (\S+)"],
+    "R": ["v_r.txt", r"R version (\S+)"],
+    "Cutadapt": ["v_cutadapt.txt", r"^(\d[^\s]*)"],
+    "STAR": ["v_star.txt", r"^(\d[^\s]*)"],
+    "HTSeq": ["v_htseq.txt", r"(?:HTSeq\s+)?(\d+\.\d+[^\s]*)"],
+    "Samtools": ["v_samtools.txt", r"samtools (\S+)"],
+    "gffread": ["v_gffread.txt", r"(?:gffread\s+v?)?(\d+\.\d+[^\s]*)"],
+    "Salmon": ["v_salmon.txt", r"salmon (\S+)"],
+    "procps-ng": ["v_procps.txt", r"procps-ng (\S+)"],
 }
 results = OrderedDict()
-results["nf-core/dualrnaseq"] = '<span style="color:#999999;">N/A</span>'
-results["Nextflow"] = '<span style="color:#999999;">N/A</span>'
-results["FastQC"] = '<span style="color:#999999;">N/A</span>'
-results["MultiQC"] = '<span style="color:#999999;">N/A</span>'
 
 # Search each file using its regex
 for k, v in regexes.items():
+    results[k] = "N/A"
     try:
         with open(v[0]) as x:
             versions = x.read()
-            match = re.search(v[1], versions)
+            match = re.search(v[1], versions, re.IGNORECASE | re.MULTILINE)
             if match:
                 results[k] = "v{}".format(match.group(1))
-    except IOError:
-        results[k] = False
-
-# Remove software set to false in results
-for k in list(results):
-    if not results[k]:
-        del results[k]
+    except FileNotFoundError:
+        pass
 
 # Dump to YAML
 print(
@@ -44,10 +47,11 @@ data: |
 """
 )
 for k, v in results.items():
-    print("        <dt>{}</dt><dd><samp>{}</samp></dd>".format(k, v))
+    print("        <dt>{}</dt><dd><samp>{}</samp></dd>".format(escape(k), escape(v)))
 print("    </dl>")
 
 # Write out regexes as csv file:
-with open("software_versions.csv", "w") as f:
-    for k, v in results.items():
-        f.write("{}\t{}\n".format(k, v))
+with open("software_versions.csv", "w", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["software", "version"])
+    writer.writerows(results.items())
