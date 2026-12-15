@@ -40,6 +40,9 @@ jobs:
       - name: Check out pipeline code
         uses: actions/checkout@v6
 
+      - name: Check Python helper syntax
+        run: python3 -m compileall -q bin
+
       - name: Install Nextflow
         uses: nf-core/setup-nextflow@v2
         with:
