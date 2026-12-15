@@ -1101,7 +1101,7 @@ process fastqc {
     def fastqc_params
     fastqc_params = params.fastqc_params
     """
-    fastqc --quiet --threads $task.cpus --noextract $reads $fastqc_params
+    fastqc --quiet --threads $task.cpus $reads $fastqc_params
     """
 }
 
@@ -1182,7 +1182,7 @@ process fastqc_after_trimming {
     sample_name = name.replaceFirst(/.fastq.gz|.fq.gz|.fastq|.fq/, "")
     fastqc_params = params.fastqc_params
     """
-    fastqc --threads ${task.cpus} --quiet --noextract $reads $fastqc_params
+    fastqc --threads ${task.cpus} --quiet $reads $fastqc_params
     """
 }
 
