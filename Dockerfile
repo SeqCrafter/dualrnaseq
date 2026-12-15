@@ -5,7 +5,8 @@ LABEL authors="Bozena Mika-Gospodorz, Regan Hayward" \
 
 # Install the conda environment
 COPY --chown=$MAMBA_USER:$MAMBA_USER environment.yml /tmp/environment.yml
-RUN micromamba create --yes --strict-channel-priority -f /tmp/environment.yml && micromamba clean --all --yes
+COPY --chown=$MAMBA_USER:$MAMBA_USER condarc.yml /opt/conda/dualrnaseq-condarc.yml
+RUN micromamba --rc-file /opt/conda/dualrnaseq-condarc.yml create --yes --strict-channel-priority -f /tmp/environment.yml && micromamba clean --all --yes
 
 # Add conda installation dir to PATH (instead of doing 'conda activate')
 ENV ENV_NAME=nf-core-dualrnaseq-2.0.0

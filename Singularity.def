@@ -3,13 +3,15 @@ From: ghcr.io/mamba-org/micromamba:2.10.0@sha256:e1476182cd40eb1f7c0cfae4adec9bf
 
 %files
     environment.yml /opt/dualrnaseq-environment.yml
+    condarc.yml /opt/dualrnaseq-condarc.yml
 
 %post
     set -eu
     export MAMBA_ROOT_PREFIX=/opt/conda
     # Build-time /tmp mounts can hide files copied into the image's /tmp.
     test -r /opt/dualrnaseq-environment.yml
-    micromamba create --yes --strict-channel-priority -f /opt/dualrnaseq-environment.yml
+    test -r /opt/dualrnaseq-condarc.yml
+    micromamba --rc-file /opt/dualrnaseq-condarc.yml create --yes --strict-channel-priority -f /opt/dualrnaseq-environment.yml
     micromamba env export --name nf-core-dualrnaseq-2.0.0 > /opt/conda/nf-core-dualrnaseq-2.0.0.yml
     micromamba clean --all --yes
     touch /opt/conda/.Rprofile /opt/conda/.Renviron

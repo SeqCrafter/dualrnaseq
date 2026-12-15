@@ -43,7 +43,7 @@ nextflow run . -profile test,docker -with-docker nfcore/dualrnaseq:2.0.0
 
 Alternatively, install Conda and use `nextflow run . -profile test,conda`; Nextflow resolves the checked-in `environment.yml`. No local pipeline tests, container builds, or Conda solves were performed for this migration. Solver success and runtime behavior remain unverified. Singularity and Apptainer require a built SIF as described below; Podman requires an image in its own store or an available registry. A local Docker tag does not establish registry availability.
 
-For Singularity without Docker, build a Linux-64 SIF directly from the checked-in definition. Run the build from the pipeline root so `%files` can locate `environment.yml`:
+For Singularity without Docker, build a Linux-64 SIF directly from the checked-in definition. Run the build from the pipeline root so `%files` can locate `environment.yml` and `condarc.yml`:
 
 ```bash
 cd dualrnaseq
@@ -53,6 +53,8 @@ nextflow run dualrnaseq/ -profile test,singularity
 ```
 
 The `singularity` and `apptainer` profiles use `dualrnaseq-2.0.0.sif` in the pipeline directory, not an unpublished Docker Hub tag. Apptainer users can replace `singularity` with `apptainer` in the build command. Building requires network access and configured unprivileged/fakeroot support; otherwise ask the administrator to build it with root privileges. This builds the analysis dependencies; it does not execute the pipeline. No SIF build has been verified locally.
+
+Docker and Singularity builds explicitly load `condarc.yml`, which maps both `conda-forge` and `bioconda` (including `channel::package` pins) to `https://mirrors.cernet.edu.cn/anaconda/cloud`. The `/anaconda/archive/` directory provides installer downloads, not package channels. Connection/read timeouts and retries are increased without disabling TLS verification. Edit the two `custom_channels` base URLs to select another mirror, or use `https://conda.anaconda.org` to restore upstream channels. Mirrors may lag behind upstream package versions or metadata; mirror availability and package synchronization are not verified locally. This configuration does not proxy the GHCR base image or Nextflow test-data downloads. For a standalone Conda installation, load it using `CONDARC="$PWD/condarc.yml" conda env create -f environment.yml`.
 
 To use an image built elsewhere, override the default with an absolute path:
 
